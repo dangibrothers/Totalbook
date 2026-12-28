@@ -55,14 +55,30 @@ export function WelcomeScreen({
 
   const photoRef = useRef<HTMLInputElement | null>(null);
 
-  // Two-finger swipe-up gesture detector (like a screenshot gesture!) for hidden Admin panel
+  // Two- or three-finger swipe-up gesture (like a screenshot gesture!) + 5-tap logo trigger for hidden Admin
   const touchStartYRef = useRef<number | null>(null);
   const swipeTriggeredRef = useRef(false);
+  const logoTapsRef = useRef(0);
+  const logoTapTimerRef = useRef<number | null>(null);
+
+  const handleLogoSecretTap = () => {
+    logoTapsRef.current += 1;
+    if (logoTapTimerRef.current) window.clearTimeout(logoTapTimerRef.current);
+    if (logoTapsRef.current >= 5) {
+      logoTapsRef.current = 0;
+      onSecretAdminTrigger();
+      return;
+    }
+    logoTapTimerRef.current = window.setTimeout(() => {
+      logoTapsRef.current = 0;
+    }, 2200);
+  };
 
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (e.touches.length === 2) {
-      const avgY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-      touchStartYRef.current = avgY;
+    if (e.touches.length >= 2) {
+      let sum = 0;
+      for (let i = 0; i < e.touches.length; i += 1) sum += e.touches[i].clientY;
+      touchStartYRef.current = sum / e.touches.length;
       swipeTriggeredRef.current = false;
     } else {
       touchStartYRef.current = null;
@@ -70,10 +86,11 @@ export function WelcomeScreen({
   };
 
   const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (e.touches.length === 2 && touchStartYRef.current !== null && !swipeTriggeredRef.current) {
-      const avgY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-      const deltaUp = touchStartYRef.current - avgY;
-      if (deltaUp > 85) {
+    if (e.touches.length >= 2 && touchStartYRef.current !== null && !swipeTriggeredRef.current) {
+      let sum = 0;
+      for (let i = 0; i < e.touches.length; i += 1) sum += e.touches[i].clientY;
+      const avgY = sum / e.touches.length;
+      if (touchStartYRef.current - avgY > 55) {
         swipeTriggeredRef.current = true;
         touchStartYRef.current = null;
         onSecretAdminTrigger();
@@ -184,8 +201,12 @@ export function WelcomeScreen({
       <div className="welcome-scrim" />
 
       <div className="welcome-card auth-gate-card">
-        {/* Brand Header */}
-        <div className="row" style={{ gap: 12, justifyContent: 'center' }}>
+        {/* Brand Header (5 rapid taps also opens Hidden Admin) */}
+        <div
+          className="row"
+          style={{ gap: 12, justifyContent: 'center', cursor: 'pointer', userSelect: 'none' }}
+          onClick={handleLogoSecretTap}
+        >
           <img
             src="./assets/icon-192.png"
             alt="TotalBook"

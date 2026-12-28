@@ -283,22 +283,34 @@ export function App() {
   useEffect(() => writeStorage('user_v5', user), [user]);
   useEffect(() => writeStorage('accounts_v5', savedAccounts), [savedAccounts]);
 
-  // Global two-finger swipe-up gesture (like a screenshot) opens Hidden Admin Panel
+  // Global 2/3-finger swipe-up gesture + #admin URL hash shortcut for Hidden Admin Panel
   useEffect(() => {
+    const checkHash = () => {
+      if (window.location.hash.toLowerCase() === '#admin') {
+        setShowAdminModal(true);
+      }
+    };
+    checkHash();
+    window.addEventListener('hashchange', checkHash);
+
     let startAvgY: number | null = null;
     let fired = false;
     const onStart = (e: TouchEvent) => {
-      if (e.touches.length === 2) {
-        startAvgY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      if (e.touches.length >= 2) {
+        let sum = 0;
+        for (let i = 0; i < e.touches.length; i += 1) sum += e.touches[i].clientY;
+        startAvgY = sum / e.touches.length;
         fired = false;
       } else {
         startAvgY = null;
       }
     };
     const onMove = (e: TouchEvent) => {
-      if (e.touches.length === 2 && startAvgY !== null && !fired) {
-        const avgY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-        if (startAvgY - avgY > 85) {
+      if (e.touches.length >= 2 && startAvgY !== null && !fired) {
+        let sum = 0;
+        for (let i = 0; i < e.touches.length; i += 1) sum += e.touches[i].clientY;
+        const avgY = sum / e.touches.length;
+        if (startAvgY - avgY > 55) {
           fired = true;
           startAvgY = null;
           setShowAdminModal(true);
@@ -308,13 +320,14 @@ export function App() {
     const onEnd = () => {
       startAvgY = null;
     };
-    window.addEventListener('touchstart', onStart, { passive: true });
-    window.addEventListener('touchmove', onMove, { passive: true });
-    window.addEventListener('touchend', onEnd, { passive: true });
+    window.addEventListener('touchstart', onStart, { passive: true, capture: true });
+    window.addEventListener('touchmove', onMove, { passive: true, capture: true });
+    window.addEventListener('touchend', onEnd, { passive: true, capture: true });
     return () => {
-      window.removeEventListener('touchstart', onStart);
-      window.removeEventListener('touchmove', onMove);
-      window.removeEventListener('touchend', onEnd);
+      window.removeEventListener('hashchange', checkHash);
+      window.removeEventListener('touchstart', onStart, true);
+      window.removeEventListener('touchmove', onMove, true);
+      window.removeEventListener('touchend', onEnd, true);
     };
   }, []);
   useEffect(() => writeStorage('saved_books', savedBookIds), [savedBookIds]);

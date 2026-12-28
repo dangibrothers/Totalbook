@@ -134,11 +134,11 @@ export function AdminPanel({
   const [confirmPass, setConfirmPass] = useState('');
   const [error, setError] = useState('');
 
-  // Step 4: Number Guess Verification (1..20, 3 tries)
+  // Step 4: Number Guess Verification (1..20, 5 tries)
   const [secretNum, setSecretNum] = useState<number>(() => Math.floor(Math.random() * 20) + 1);
   const [guessInput, setGuessInput] = useState('');
-  const [guessHint, setGuessHint] = useState('Guess a number between 1 and 20 (3 attempts).');
-  const [triesLeft, setTriesLeft] = useState(3);
+  const [guessHint, setGuessHint] = useState('Guess a number between 1 and 20 (5 attempts).');
+  const [triesLeft, setTriesLeft] = useState(5);
 
   // Admin Console tabs
   const [section, setSection] = useState<'overview' | 'posts' | 'reels' | 'users'>('overview');
@@ -148,8 +148,8 @@ export function AdminPanel({
   const resetGuessChallenge = () => {
     setSecretNum(Math.floor(Math.random() * 20) + 1);
     setGuessInput('');
-    setTriesLeft(3);
-    setGuessHint('Guess a number between 1 and 20 (3 attempts).');
+    setTriesLeft(5);
+    setGuessHint('Guess a number between 1 and 20 (5 attempts).');
   };
 
   const handlePatternNext = async () => {
@@ -302,6 +302,27 @@ export function AdminPanel({
                   Verify Pattern →
                 </button>
               </div>
+              {existingRecord && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  style={{ alignSelf: 'center', fontSize: '0.76rem', color: 'var(--text-muted)' }}
+                  onClick={() => {
+                    if (window.confirm('Forgot your saved Admin Pattern/Passcode? Reset it and create a new 3-layer lock?')) {
+                      clearAdminAccount();
+                      setPatternDots([]);
+                      setEmail('');
+                      setUsername('');
+                      setPasscode('');
+                      setConfirmPass('');
+                      setError('');
+                      onNotify('Admin Lock Reset', 'Now create your new Pattern, Email & Passcode.');
+                    }
+                  }}
+                >
+                  Forgot Pattern / Reset Admin Lock
+                </button>
+              )}
             </div>
           )}
 
