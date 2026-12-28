@@ -112,16 +112,18 @@ export function ProfileView({
     <div className="stack-md" style={{ maxWidth: 720, margin: '0 auto' }}>
       {/* Instagram-Style Top Profile Header */}
       <section className="profile-card">
-        <div className="row-between">
-          <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
-            <strong style={{ fontSize: '1.12rem' }}>@{user.username || 'student'}</strong>
+        <div className="row-between" style={{ flexWrap: 'nowrap', gap: 6 }}>
+          <div className="row" style={{ gap: 6, flexWrap: 'nowrap', minWidth: 0 }}>
+            <strong style={{ fontSize: '1.06rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              @{user.username || 'student'}
+            </strong>
             {user.role === 'teacher' ? (
-              <span className="verified-badge"><BadgeCheck size={12} /> Verified Teacher</span>
+              <span className="verified-badge" style={{ flexShrink: 0 }}><BadgeCheck size={12} /> Teacher</span>
             ) : (
-              <span className="tag tag-green"><GraduationCap size={12} /> Student</span>
+              <span className="tag tag-green" style={{ flexShrink: 0 }}><GraduationCap size={12} /> Student</span>
             )}
           </div>
-          <div className="row" style={{ gap: 6 }}>
+          <div className="row" style={{ gap: 2, flexShrink: 0 }}>
             <button className="btn-icon" onClick={onToggleTheme} aria-label="Toggle theme">
               {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
             </button>

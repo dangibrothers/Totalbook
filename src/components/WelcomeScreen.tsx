@@ -241,12 +241,18 @@ export function WelcomeScreen({
         </div>
 
         {/* Register / Login Tabs — NO Guest Option */}
-        <div className="tabs" style={{ width: '100%', background: 'rgba(255,255,255,0.12)' }}>
+        <div className="tabs" style={{ width: '100%', background: 'rgba(255,255,255,0.14)' }}>
           <button
             id="gate-tab-register"
             type="button"
-            className={`tab-btn ${mode === 'register' ? 'active' : ''}`}
-            style={{ flex: 1, justifyContent: 'center', color: mode === 'register' ? '#1c1b18' : '#fffdf8' }}
+            className="tab-btn"
+            style={{
+              flex: 1,
+              justifyContent: 'center',
+              background: mode === 'register' ? '#fffdf8' : 'transparent',
+              color: mode === 'register' ? '#14533C' : 'rgba(255,253,248,0.9)',
+              fontWeight: mode === 'register' ? 700 : 500,
+            }}
             onClick={() => { setMode('register'); setError(''); }}
           >
             <UserPlus size={14} /> Register
@@ -254,8 +260,14 @@ export function WelcomeScreen({
           <button
             id="gate-tab-login"
             type="button"
-            className={`tab-btn ${mode === 'login' ? 'active' : ''}`}
-            style={{ flex: 1, justifyContent: 'center', color: mode === 'login' ? '#1c1b18' : '#fffdf8' }}
+            className="tab-btn"
+            style={{
+              flex: 1,
+              justifyContent: 'center',
+              background: mode === 'login' ? '#fffdf8' : 'transparent',
+              color: mode === 'login' ? '#14533C' : 'rgba(255,253,248,0.9)',
+              fontWeight: mode === 'login' ? 700 : 500,
+            }}
             onClick={() => { setMode('login'); setError(''); }}
           >
             <LogIn size={14} /> Login
