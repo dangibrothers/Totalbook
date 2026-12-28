@@ -1,0 +1,353 @@
+import type { BookItem } from '../types';
+
+export const BOOKS: BookItem[] = [
+  {
+    id: 'ncert-sci-10',
+    title: 'NCERT Science — Class 10 Complete',
+    author: 'NCERT Editorial Board',
+    courses: ['class-10', 'ssc', 'general'],
+    subject: 'Science',
+    language: 'English / Hindi',
+    sourceName: 'NCERT Official',
+    officialUrl: 'https://ncert.nic.in/textbook.php',
+    spineColor: '#1B5E45',
+    pages: 274,
+    level: 'Class 10',
+    summary: 'Core physics, chemistry, and biology chapters covering Electricity, Light, Chemical Reactions, Life Processes, and Heredity.',
+    chapters: [
+      {
+        title: 'Ch 1: Chemical Reactions & Equations',
+        readMinutes: 6,
+        paragraphs: [
+          'A chemical reaction rearranges atoms to form new substances with distinct chemical properties. Signs include change in state, colour, evolution of gas, or change in temperature.',
+          'Balancing a chemical equation satisfies the Law of Conservation of Mass: total atoms of each element on the reactant side must equal those on the product side.',
+          'Key reaction types: Combination (A + B → AB), Decomposition (AB → A + B), Displacement (Fe + CuSO₄ → FeSO₄ + Cu), Double Displacement, and Redox (simultaneous Oxidation and Reduction).',
+        ],
+        keyTakeaways: [
+          'Oxidation = gain of oxygen or loss of electrons; Reduction = loss of oxygen or gain of electrons.',
+          'Respiration is an exothermic process releasing energy from glucose.',
+          'Rancidity is prevented using antioxidants, airtight containers, or nitrogen flushing.',
+        ],
+      },
+      {
+        title: 'Ch 2: Electricity & Ohm’s Law',
+        readMinutes: 7,
+        paragraphs: [
+          'Electric current (I) is the rate of flow of electric charge: I = Q / t, measured in amperes (A). Potential difference (V) is work done per unit charge: V = W / Q, measured in volts (V).',
+          'Ohm’s Law states that at constant temperature, current through a metallic conductor is directly proportional to potential difference: V = I × R.',
+          'In series, equivalent resistance adds up (R = R₁ + R₂ + R₃) and current stays the same. In parallel, reciprocals add (1/R = 1/R₁ + 1/R₂ + 1/R₃) and voltage stays the same across every branch.',
+        ],
+        keyTakeaways: [
+          'Electrical power P = V × I = I²R = V²/R (Watt).',
+          'Commercial energy unit: 1 kWh = 3.6 × 10⁶ Joules.',
+          'Joule’s law of heating: H = I²Rt — basis for electric heaters and fuses.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ncert-math-10',
+    title: 'NCERT Mathematics — Class 10',
+    author: 'NCERT',
+    courses: ['class-10', 'ssc', 'general'],
+    subject: 'Mathematics',
+    language: 'English / Hindi',
+    sourceName: 'ePathshala Govt',
+    officialUrl: 'https://epathshala.nic.in/',
+    spineColor: '#24567A',
+    pages: 332,
+    level: 'Class 10',
+    summary: 'Real Numbers, Polynomials, Quadratic Equations, Trigonometry, Arithmetic Progressions, Circles & Statistics.',
+    chapters: [
+      {
+        title: 'Quadratic Equations — Quick Mastery',
+        readMinutes: 5,
+        paragraphs: [
+          'A quadratic equation takes the standard form ax² + bx + c = 0 (where a ≠ 0). Its roots are given by the quadratic formula: x = (−b ± √(b² − 4ac)) / 2a.',
+          'The discriminant D = b² − 4ac reveals the nature of roots immediately without solving: if D > 0, two distinct real roots; if D = 0, two equal real roots; if D < 0, no real roots.',
+        ],
+        keyTakeaways: [
+          'Sum of roots α + β = −b/a.',
+          'Product of roots αβ = c/a.',
+          'Check discriminant first to save time in board and SSC exams.',
+        ],
+      },
+      {
+        title: 'Trigonometric Identities',
+        readMinutes: 5,
+        paragraphs: [
+          'Remember the three foundational identities that unlock almost every proof question: sin²θ + cos²θ = 1, 1 + tan²θ = sec²θ, and 1 + cot²θ = cosec²θ.',
+          'For complementary angles: sin(90° − θ) = cos θ, tan(90° − θ) = cot θ, and sec(90° − θ) = cosec θ.',
+        ],
+        keyTakeaways: [
+          'sin 30° = 1/2, sin 45° = 1/√2, sin 60° = √3/2.',
+          'Always convert tan/cot/sec/cosec into sin and cos when stuck.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'openstax-physics',
+    title: 'University Physics Vol. 1 (Mechanics & Waves)',
+    author: 'Ling, Sanny & Moebs',
+    courses: ['class-12', 'jee', 'neet'],
+    subject: 'Physics',
+    language: 'English',
+    sourceName: 'OpenStax Free',
+    officialUrl: 'https://openstax.org/subjects/science',
+    spineColor: '#7A3E1D',
+    pages: 810,
+    level: 'JEE / Class 12',
+    summary: 'Peer-reviewed open-access textbook covering Kinematics, Newton’s Laws, Work-Energy, Rotation, Gravitation & Thermodynamics.',
+    chapters: [
+      {
+        title: 'Work, Energy & Conservation Principle',
+        readMinutes: 6,
+        paragraphs: [
+          'Work done by a constant force is W = F · d = F d cos θ. Kinetic energy is K = ½mv², and the Work-Energy Theorem states that net work equals the change in kinetic energy: W_net = ΔK.',
+          'For conservative forces (gravity, ideal spring), mechanical energy E = K + U remains strictly conserved when non-conservative forces like friction do zero net work.',
+        ],
+        keyTakeaways: [
+          'Spring potential energy: U = ½kx².',
+          'Power is rate of doing work: P = dW/dt = F · v.',
+          'Work done by friction is always path-dependent and dissipates thermal energy.',
+        ],
+      },
+      {
+        title: 'Rotational Dynamics & Torque',
+        readMinutes: 6,
+        paragraphs: [
+          'Rotational motion mirrors linear motion: mass m maps to moment of inertia I = Σm_i r_i², force F maps to torque τ = r × F, and momentum p maps to angular momentum L = Iω.',
+          'If net external torque on a system is zero, total angular momentum L remains conserved — the reason a spinning skater speeds up when pulling their arms inward.',
+        ],
+        keyTakeaways: [
+          'Solid cylinder rolling: I = ½MR²; Solid sphere: I = ⅖MR².',
+          'Parallel Axis Theorem: I = I_cm + Md².',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ncert-bio-neet',
+    title: 'NCERT Biology Essentials — Class 11 & 12',
+    author: 'NCERT',
+    courses: ['class-12', 'neet'],
+    subject: 'Biology',
+    language: 'English / Hindi',
+    sourceName: 'NCERT Official',
+    officialUrl: 'https://ncert.nic.in/textbook.php',
+    spineColor: '#1F5C3F',
+    pages: 348,
+    level: 'NEET / Class 12',
+    summary: 'The single highest-yield resource for NEET UG: Cell Biology, Genetics, Human Physiology, Biotechnology & Ecology.',
+    chapters: [
+      {
+        title: 'Cell: The Unit of Life',
+        readMinutes: 6,
+        paragraphs: [
+          'Prokaryotic cells lack a membrane-bound nucleus and possess 70S ribosomes. Eukaryotic cells contain membrane-bound organelles (mitochondria, ER, Golgi apparatus, lysosomes) and 80S ribosomes in cytoplasm.',
+          'Mitochondria and chloroplasts are semi-autonomous organelles with their own circular DNA and 70S ribosomes, supporting the endosymbiotic theory.',
+        ],
+        keyTakeaways: [
+          'Lysosomes contain hydrolytic enzymes active at acidic pH.',
+          'Ribosomes are non-membrane-bound organelles found in both prokaryotes and eukaryotes.',
+          'Plasma membrane follows the Fluid Mosaic Model (Singer & Nicolson, 1972).',
+        ],
+      },
+      {
+        title: 'Mendelian Genetics & DNA Replication',
+        readMinutes: 7,
+        paragraphs: [
+          'Mendel’s Laws: Law of Dominance, Law of Segregation (purity of gametes), and Law of Independent Assortment. A monohybrid F₂ phenotypic ratio is 3:1 (genotypic 1:2:1).',
+          'DNA replication is semiconservative (proven by Meselson & Stahl using ¹⁵N). DNA polymerase III synthesizes the leading strand continuously (5′ → 3′) and the lagging strand in Okazaki fragments.',
+        ],
+        keyTakeaways: [
+          'Dihybrid F₂ phenotypic ratio: 9:3:3:1.',
+          'Central Dogma: DNA → (Transcription) → mRNA → (Translation) → Protein.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'upsc-polity',
+    title: 'Indian Constitution & Polity Handbook',
+    author: 'Open Civic Series / NCERT',
+    courses: ['upsc', 'ssc', 'banking', 'general'],
+    subject: 'Polity',
+    language: 'English / Hindi',
+    sourceName: 'DIKSHA Portal',
+    officialUrl: 'https://diksha.gov.in/',
+    spineColor: '#4A3928',
+    pages: 412,
+    level: 'UPSC / SSC',
+    summary: 'Preamble, Fundamental Rights (Art 12–35), DPSP, Parliament, Supreme Court, Constitutional Amendments & Panchayati Raj.',
+    chapters: [
+      {
+        title: 'Fundamental Rights (Articles 12–35)',
+        readMinutes: 6,
+        paragraphs: [
+          'Part III of the Indian Constitution is known as the Magna Carta of India. It guarantees six Fundamental Rights: Equality (14–18), Freedom (19–22), Against Exploitation (23–24), Freedom of Religion (25–28), Cultural & Educational Rights (29–30), and Constitutional Remedies (32).',
+          'Article 32 empowers citizens to move the Supreme Court directly through writs: Habeas Corpus, Mandamus, Prohibition, Certiorari, and Quo Warranto.',
+        ],
+        keyTakeaways: [
+          '44th Amendment (1978) removed Right to Property from Fundamental Rights to Article 300A.',
+          'Articles 20 and 21 cannot be suspended even during a National Emergency.',
+          'Dr. B.R. Ambedkar called Article 32 the “heart and soul” of the Constitution.',
+        ],
+      },
+      {
+        title: 'Constitutional Amendments to Remember',
+        readMinutes: 4,
+        paragraphs: [
+          'The 42nd Amendment (1976) added Socialist, Secular, and Integrity to the Preamble along with Fundamental Duties (Article 51A).',
+          'The 73rd and 74th Amendments (1992) gave constitutional status to Panchayati Raj Institutions (11th Schedule) and Urban Local Bodies (12th Schedule).',
+        ],
+        keyTakeaways: [
+          '86th Amendment (2002): Right to Education (Article 21A).',
+          '101st Amendment (2016): Goods and Services Tax (GST).',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'upsc-history',
+    title: 'Modern Indian History (1857–1947)',
+    author: 'NCERT / NDLI Archive',
+    courses: ['upsc', 'ssc', 'general'],
+    subject: 'History',
+    language: 'English / Hindi',
+    sourceName: 'NDLI IIT Kharagpur',
+    officialUrl: 'https://ndl.iitkgp.ac.in/',
+    spineColor: '#5B3E31',
+    pages: 320,
+    level: 'UPSC / State PCS',
+    summary: 'Revolt of 1857, Socio-Religious Reforms, INC Formation, Gandhian Movements, Constitutional Acts & Independence.',
+    chapters: [
+      {
+        title: 'Key Gandhian Movements Timeline',
+        readMinutes: 5,
+        paragraphs: [
+          'Champaran Satyagraha (1917) was Gandhi’s first civil disobedience in India against the tinkathia indigo system. Kheda Satyagraha and Ahmedabad Mill Strike followed in 1918.',
+          'Non-Cooperation Movement (1920–22) ended after the Chauri Chaura incident. Civil Disobedience began with the Dandi March (March 12, 1930). Quit India Movement launched in August 1942 with the call “Do or Die”.',
+        ],
+        keyTakeaways: [
+          '1929 Lahore Session: Purna Swaraj resolution under Jawaharlal Nehru.',
+          '1931 Gandhi-Irwin Pact preceded the Second Round Table Conference.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ssc-quant',
+    title: 'Quantitative Aptitude & Speed Maths',
+    author: 'TotalBook Open Notes',
+    courses: ['ssc', 'banking', 'general'],
+    subject: 'Quantitative Aptitude',
+    language: 'English / Hinglish',
+    sourceName: 'SWAYAM Free',
+    officialUrl: 'https://swayam.gov.in/',
+    spineColor: '#1F4B6E',
+    pages: 290,
+    level: 'SSC / IBPS / RRB',
+    summary: 'Percentage, Ratio, Profit & Loss, Time & Work, Simple/Compound Interest, Speed-Distance & Data Interpretation shortcuts.',
+    chapters: [
+      {
+        title: 'Percentage ↔ Fraction Master Table',
+        readMinutes: 4,
+        paragraphs: [
+          'Fast mental math saves 20+ seconds per question in SSC CGL and IBPS Prelims. Memorize base fractions: 1/2 = 50%, 1/3 = 33.33%, 1/4 = 25%, 1/5 = 20%, 1/6 = 16.67%, 1/7 = 14.28%, 1/8 = 12.5%, 1/9 = 11.11%, 1/11 = 9.09%, 1/12 = 8.33%.',
+          'For successive percentage change of +a% and +b%, net change is always: a + b + (ab / 100)%.',
+        ],
+        keyTakeaways: [
+          'If price rises by 25% (1/4), cut consumption by 20% (1/5) to keep spend equal.',
+          'CI − SI for 2 years at rate r% on principal P = P × (r/100)².',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'coding-python',
+    title: 'Think Python & Problem Solving (3rd Ed.)',
+    author: 'Allen B. Downey',
+    courses: ['coding', 'class-12', 'general'],
+    subject: 'Python',
+    language: 'English',
+    sourceName: 'Green Tea / Open Book',
+    officialUrl: 'https://allendowney.github.io/ThinkPython/',
+    spineColor: '#1D4E4F',
+    pages: 340,
+    level: 'Beginner → Pro',
+    summary: 'Crystal-clear open textbook covering variables, loops, functions, lists, dictionaries, recursion, OOP & debugging.',
+    chapters: [
+      {
+        title: 'Data Structures & Time Complexity',
+        readMinutes: 6,
+        paragraphs: [
+          'Python’s built-in list acts as a dynamic array: index lookup is O(1), append is amortized O(1), while searching an unsorted list is O(n).',
+          'Dictionaries (dict) and Sets (set) use hash tables internally, giving average O(1) lookup, insertion, and deletion — making them indispensable for coding interviews.',
+        ],
+        keyTakeaways: [
+          'Use sets for membership tests instead of lists inside loops.',
+          'List comprehensions: [x*x for x in range(10) if x % 2 == 0].',
+          'Two-pointer and hash-map patterns solve over 40% of beginner DSA problems.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'commerce-eco',
+    title: 'Principles of Economics & Finance',
+    author: 'OpenStax Economics',
+    courses: ['commerce', 'upsc', 'banking'],
+    subject: 'Economics',
+    language: 'English',
+    sourceName: 'OpenStax Free',
+    officialUrl: 'https://openstax.org/subjects/business',
+    spineColor: '#6B4217',
+    pages: 520,
+    level: 'Class 12 / College / CA',
+    summary: 'Supply & Demand, Elasticity, GDP, Inflation, Monetary Policy (RBI Repo/CRR/SLR), Fiscal Deficit & Banking Basics.',
+    chapters: [
+      {
+        title: 'RBI Monetary Policy Tools',
+        readMinutes: 5,
+        paragraphs: [
+          'Repo Rate is the rate at which RBI lends short-term funds to commercial banks against government securities. Raising the Repo Rate makes borrowing costlier and helps control inflation.',
+          'CRR (Cash Reserve Ratio) is the share of deposits banks keep as cash with RBI without interest. SLR (Statutory Liquidity Ratio) is the liquid reserve banks maintain themselves in cash, gold, or approved securities.',
+        ],
+        keyTakeaways: [
+          'Higher Repo / CRR → Tighter liquidity → Controls inflation.',
+          'GDP measures final goods & services produced within domestic borders in a year.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'english-classics',
+    title: 'Free Literature & Grammar Classics',
+    author: 'Project Gutenberg Library',
+    courses: ['class-10', 'class-12', 'ssc', 'banking', 'general'],
+    subject: 'English',
+    language: 'English',
+    sourceName: 'Project Gutenberg',
+    officialUrl: 'https://www.gutenberg.org/',
+    spineColor: '#3A4F41',
+    pages: 450,
+    level: 'All Levels',
+    summary: 'Over 70,000 completely free public-domain English books to sharpen reading comprehension, vocabulary, and writing speed.',
+    chapters: [
+      {
+        title: 'Reading Comprehension Strategy',
+        readMinutes: 4,
+        paragraphs: [
+          'Skim the first and last sentence of each paragraph first to map the main argument, tone, and structure before diving into details.',
+          'In inference questions, eliminate extreme options containing words like “always”, “never”, or “solely” unless explicitly stated in the passage.',
+        ],
+        keyTakeaways: [
+          'Read 20 minutes daily from public-domain essays or editorials.',
+          'Maintain a 5-word daily root-word notebook (bene = good, mal = bad, chron = time).',
+        ],
+      },
+    ],
+  },
+];

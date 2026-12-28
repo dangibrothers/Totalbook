@@ -1,0 +1,27 @@
+{
+  "name": "TotalBook — Free Study, Books, Tests & Jobs",
+  "short_name": "TotalBook",
+  "description": "Free books across all courses, Gemini browser mode tutor, mock tests, focus timer, revision alerts, PDF converter, study groups, and official govt job portals.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FAF8F3",
+  "theme_color": "#14533C",
+  "lang": "en",
+  "categories": ["education", "books", "productivity"],
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+import type { CourseInfo, CourseId } from '../types';
+
+export const COURSES: CourseInfo[] = [
+  {
+    id: 'class-10',
+    name: 'Class 10 Boards (NCERT)',
+    shortName: 'Class 10',
+    description: 'CBSE & State Board Maths, Science, Social Science, English & Hindi.',
+    subjects: ['Science', 'Mathematics', 'Social Science', 'English'],
+    accentColor: '#1B5E45',
+    examHint: 'Board Exam',
+  },
+  {
+    id: 'class-12',
+    name: 'Class 12 Boards (PCM / PCB)',
+    shortName: 'Class 12',
+    description: 'Complete NCERT Class 12 Physics, Chemistry, Maths, Biology & English.',
+    subjects: ['Physics', 'Chemistry', 'Mathematics', 'Biology'],
+    accentColor: '#24567A',
+    examHint: 'Board Exam',
+  },
+  {
+    id: 'jee',
+    name: 'JEE Main & Advanced',
+    shortName: 'JEE',
+    description: 'Engineering entrance prep with high-yield concepts & timed numerical drills.',
+    subjects: ['Physics', 'Chemistry', 'Mathematics'],
+    accentColor: '#8B4513',
+    examHint: 'JEE 2027',
+  },
+  {
+    id: 'neet',
+    name: 'NEET UG (Medical)',
+    shortName: 'NEET',
+    description: 'NCERT-first Biology, Organic/Inorganic Chemistry & conceptual Physics.',
+    subjects: ['Biology', 'Chemistry', 'Physics'],
+    accentColor: '#14533C',
+    examHint: 'NEET 2027',
+  },
+  {
+    id: 'upsc',
+    name: 'UPSC Civil Services',
+    shortName: 'UPSC',
+    description: 'Indian Polity, Modern History, Geography, Economy & CSAT aptitude.',
+    subjects: ['Polity', 'History', 'Geography', 'Economy'],
+    accentColor: '#4B3A26',
+    examHint: 'UPSC Prelims',
+  },
+  {
+    id: 'ssc',
+    name: 'SSC CGL / CHSL / Railways',
+    shortName: 'SSC & RRB',
+    description: 'Quantitative Aptitude, General Awareness, Reasoning & English.',
+    subjects: ['Quantitative Aptitude', 'Reasoning', 'General Awareness', 'English'],
+    accentColor: '#1F4B6E',
+    examHint: 'SSC / RRB',
+  },
+  {
+    id: 'banking',
+    name: 'Banking & Insurance (IBPS / SBI)',
+    shortName: 'Banking',
+    description: 'Speed Maths, Puzzles, Banking Awareness & Comprehension.',
+    subjects: ['Quantitative Aptitude', 'Reasoning', 'Banking Awareness', 'English'],
+    accentColor: '#6B4217',
+    examHint: 'IBPS / SBI',
+  },
+  {
+    id: 'coding',
+    name: 'Coding, CS & Web Development',
+    shortName: 'Coding & IT',
+    description: 'Python, JavaScript, DSA, SQL, Web basics & technical interview prep.',
+    subjects: ['Python', 'JavaScript', 'DSA', 'Computer Science'],
+    accentColor: '#1D4E4F',
+    examHint: 'Placement Prep',
+  },
+  {
+    id: 'commerce',
+    name: 'Commerce, CA & College',
+    shortName: 'Commerce',
+    description: 'Accountancy, Economics, Business Studies & Financial Literacy.',
+    subjects: ['Economics', 'Accountancy', 'Business Studies'],
+    accentColor: '#5B3E31',
+    examHint: 'Semester / CA',
+  },
+  {
+    id: 'general',
+    name: 'All Courses & General Study',
+    shortName: 'All Courses',
+    description: 'Open access to every book, mock test, skill course & govt job portal.',
+    subjects: ['Science', 'Polity', 'Quantitative Aptitude', 'Python', 'English'],
+    accentColor: '#14533C',
+    examHint: 'Learning Target',
+  },
+];
+
+export const COURSE_MAP: Record<CourseId, CourseInfo> = Object.fromEntries(
+  COURSES.map((c) => [c.id, c])
+) as Record<CourseId, CourseInfo>;
