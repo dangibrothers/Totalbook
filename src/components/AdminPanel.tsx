@@ -20,7 +20,6 @@ import {
   FileText,
   Filter,
   Flag,
-  Hash,
   KeyRound,
   LayoutDashboard,
   Lock,
@@ -319,17 +318,13 @@ export function AdminPanel(props: AdminPanelProps) {
   const existingRecord = getAdminRecord();
 
   // ---------------- Security Gate State ----------------
-  const [step, setStep] = useState<'pin' | 'email' | 'creds' | 'guess'>('pin');
+  const [step, setStep] = useState<'pin' | 'email' | 'creds'>('pin');
   const [pin, setPin] = useState('');
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [passcode, setPasscode] = useState('');
   const [confirmPass, setConfirmPass] = useState('');
   const [error, setError] = useState('');
-  const [secretNum, setSecretNum] = useState<number>(() => Math.floor(Math.random() * 20) + 1);
-  const [guessInput, setGuessInput] = useState('');
-  const [guessHint, setGuessHint] = useState('Guess a number between 1 and 20 (5 attempts).');
-  const [triesLeft, setTriesLeft] = useState(5);
 
   // ---------------- Console Navigation State ----------------
   const [section, setSection] = useState<AdminSection>('dashboard');
@@ -420,13 +415,6 @@ export function AdminPanel(props: AdminPanelProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAdmin, step, pin]);
 
-  const resetGuessChallenge = () => {
-    setSecretNum(Math.floor(Math.random() * 20) + 1);
-    setGuessInput('');
-    setTriesLeft(5);
-    setGuessHint('Guess a number between 1 and 20 (5 attempts).');
-  };
-
   const handlePinNext = async () => {
     setError('');
     if (pin.length !== 4) return setError('Enter a 4-digit security PIN.');
@@ -458,48 +446,16 @@ export function AdminPanel(props: AdminPanelProps) {
     if (passcode.length < 4) return setError('Passcode must be at least 4 characters.');
     if (!existingRecord) {
       if (passcode !== confirmPass) return setError('Passcodes do not match.');
-      resetGuessChallenge();
-      setStep('guess');
-      return;
+      await setupAdminPinLock({ pin, email, username, passcode });
+      logAction('Initial Security Setup', `Owner: ${username.trim()}`, 'security');
+    } else {
+      const ok = await verifyAdminCredentials(username, passcode);
+      if (!ok) return setError('Incorrect username or passcode.');
+      setAdminSessionActive(true);
+      logAction('Admin Console Unlocked', '3-Step Verification Passed', 'security');
     }
-    const ok = await verifyAdminCredentials(username, passcode);
-    if (!ok) return setError('Incorrect username or passcode.');
-    resetGuessChallenge();
-    setStep('guess');
-  };
-
-  const handleGuessSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    const num = parseInt(guessInput.trim(), 10);
-    if (Number.isNaN(num) || num < 1 || num > 20) {
-      return setError('Enter a valid number between 1 and 20.');
-    }
-    if (num === secretNum) {
-      if (!existingRecord) {
-        await setupAdminPinLock({ pin, email, username, passcode });
-        logAction('Initial Security Setup', `Owner: ${username.trim()}`, 'security');
-      } else {
-        setAdminSessionActive(true);
-        logAction('Admin Console Unlocked', `4-Step Verification Passed`, 'security');
-      }
-      onAdminChange(true);
-      onNotify('Admin Console Unlocked', 'All 4 security layers verified.');
-      return;
-    }
-    const remaining = triesLeft - 1;
-    setTriesLeft(remaining);
-    if (remaining <= 0) {
-      onNotify('Verification Failed', 'Returned safely to normal screen.');
-      onClose();
-      return;
-    }
-    setGuessHint(
-      num < secretNum
-        ? `Too low! Try HIGHER than ${num}. (${remaining} left)`
-        : `Too high! Try LOWER than ${num}. (${remaining} left)`
-    );
-    setGuessInput('');
+    onAdminChange(true);
+    onNotify('Admin Console Unlocked', 'All 3 security layers verified.');
   };
 
   const handleLogout = () => {
@@ -836,10 +792,10 @@ export function AdminPanel(props: AdminPanelProps) {
   };
 
   // ============================================================
-  // 1) LOCKED VIEW — 4-Step Security Gate
+  // 1) LOCKED VIEW — 3-Step Security Gate
   // ============================================================
   if (!isAdmin) {
-    const stepNum = step === 'pin' ? 1 : step === 'email' ? 2 : step === 'creds' ? 3 : 4;
+    const stepNum = step === 'pin' ? 1 : step === 'email' ? 2 : 3;
     return (
       <div className="modal-backdrop" onClick={onClose}>
         <div className="modal-card stack-md" style={{ maxWidth: 420 }} onClick={(e) => e.stopPropagation()}>
@@ -851,7 +807,7 @@ export function AdminPanel(props: AdminPanelProps) {
               <div>
                 <h2>{existingRecord ? 'Hidden Admin Lock' : 'Setup Admin Security'}</h2>
                 <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                  Step {stepNum} of 4 • 4-Digit PIN → Email → Login → Guess
+                  Step {stepNum} of 3 • 4-Digit PIN → Email → Login
                 </p>
               </div>
             </div>
@@ -859,7 +815,7 @@ export function AdminPanel(props: AdminPanelProps) {
           </div>
 
           <div className="row" style={{ gap: 6 }}>
-            {[1, 2, 3, 4].map((n) => (
+            {[1, 2, 3].map((n) => (
               <div
                 key={n}
                 style={{
@@ -991,41 +947,7 @@ export function AdminPanel(props: AdminPanelProps) {
                   <ArrowLeft size={14} /> Back
                 </button>
                 <button id="btn-creds-next" type="submit" className="btn btn-primary btn-sm">
-                  <KeyRound size={14} /> Next: Number Guess →
-                </button>
-              </div>
-            </form>
-          )}
-
-          {step === 'guess' && (
-            <form className="stack-md" onSubmit={handleGuessSubmit}>
-              <div className="surface-subtle stack-sm" style={{ textAlign: 'center', padding: 18 }}>
-                <Hash size={26} style={{ margin: '0 auto', color: 'var(--brand-text)' }} />
-                <h3>Final Check: Number Guess (1–20)</h3>
-                <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>{guessHint}</p>
-                <div className="tag tag-saffron" style={{ alignSelf: 'center' }}>
-                  Hint: {secretNum % 2 === 0 ? 'EVEN number' : 'ODD number'} • {triesLeft} attempts left
-                </div>
-              </div>
-              <input
-                id="admin-guess-input"
-                type="number"
-                min={1}
-                max={20}
-                className="input"
-                style={{ textAlign: 'center', fontSize: '1.25rem', fontWeight: 700 }}
-                placeholder="1 – 20"
-                value={guessInput}
-                onChange={(e) => setGuessInput(e.target.value)}
-                required
-              />
-              {error && <div style={{ color: 'var(--accent-danger)', fontSize: '0.84rem', fontWeight: 600 }}>{error}</div>}
-              <div className="row-between">
-                <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>
-                  <ArrowLeft size={14} /> Cancel & Back
-                </button>
-                <button id="btn-guess-submit" type="submit" className="btn btn-primary btn-sm">
-                  Unlock Admin
+                  <KeyRound size={14} /> {existingRecord ? 'Unlock Admin' : 'Save & Unlock Admin'}
                 </button>
               </div>
             </form>
