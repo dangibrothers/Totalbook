@@ -87,14 +87,19 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 const DEFAULT_USER: UserProfile = {
-  id: 'guest-student',
+  id: 'unregistered',
   name: 'Student',
-  email: 'student@totalbook.local',
+  username: 'student',
+  email: '',
+  mobile: '',
+  address: '',
+  state: 'Haryana',
   role: 'student',
-  provider: 'guest',
+  registered: false,
+  provider: 'email-local',
   avatarColor: '#0f5c41',
   bio: 'Learning daily on TotalBook with 70,000+ free books, 10,000+ posts & mock reels!',
-  qualification: 'Class 10 Student • Board Prep',
+  qualification: '',
   statusText: 'Focused on today’s target!',
   courseId: 'class-10',
   language: 'hg',
@@ -143,7 +148,6 @@ const DEFAULT_TASKS: FocusTask[] = [
 ];
 
 export function App() {
-  const [showWelcome, setShowWelcome] = useState<boolean>(() => !readStorage('welcomed_v4', false));
   const [activeTab, setActiveTab] = useState<AppTab>('home');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -162,11 +166,13 @@ export function App() {
   const [genOverrides, setGenOverrides] = useState<Record<string, Partial<SocialPost>>>({});
   const [deletedPostIds, setDeletedPostIds] = useState<string[]>([]);
 
-  // Persisted State
+  // Persisted State — mandatory registration/login (no guest mode)
+  const [savedAccounts, setSavedAccounts] = useState<UserProfile[]>(() => readStorage('accounts_v5', []));
   const [user, setUser] = useState<UserProfile>(() => {
-    const stored = readStorage<Partial<UserProfile>>('user', {});
-    return { ...DEFAULT_USER, ...stored };
+    const stored = readStorage<Partial<UserProfile>>('user_v5', {});
+    return { ...DEFAULT_USER, ...stored, registered: Boolean(stored.registered) };
   });
+  const showWelcome = !user.registered;
   const [theme, setTheme] = useState<'light' | 'dark'>(() => readStorage('theme', 'light'));
   const [savedBookIds, setSavedBookIds] = useState<string[]>(() => readStorage('saved_books', ['ncert-sci-10']));
   const [savedJobIds, setSavedJobIds] = useState<string[]>(() => readStorage('saved_jobs', ['ncs', 'ssc']));
@@ -274,7 +280,43 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [activeTab]);
 
-  useEffect(() => writeStorage('user', user), [user]);
+  useEffect(() => writeStorage('user_v5', user), [user]);
+  useEffect(() => writeStorage('accounts_v5', savedAccounts), [savedAccounts]);
+
+  // Global two-finger swipe-up gesture (like a screenshot) opens Hidden Admin Panel
+  useEffect(() => {
+    let startAvgY: number | null = null;
+    let fired = false;
+    const onStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        startAvgY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        fired = false;
+      } else {
+        startAvgY = null;
+      }
+    };
+    const onMove = (e: TouchEvent) => {
+      if (e.touches.length === 2 && startAvgY !== null && !fired) {
+        const avgY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        if (startAvgY - avgY > 85) {
+          fired = true;
+          startAvgY = null;
+          setShowAdminModal(true);
+        }
+      }
+    };
+    const onEnd = () => {
+      startAvgY = null;
+    };
+    window.addEventListener('touchstart', onStart, { passive: true });
+    window.addEventListener('touchmove', onMove, { passive: true });
+    window.addEventListener('touchend', onEnd, { passive: true });
+    return () => {
+      window.removeEventListener('touchstart', onStart);
+      window.removeEventListener('touchmove', onMove);
+      window.removeEventListener('touchend', onEnd);
+    };
+  }, []);
   useEffect(() => writeStorage('saved_books', savedBookIds), [savedBookIds]);
   useEffect(() => writeStorage('saved_jobs', savedJobIds), [savedJobIds]);
   useEffect(() => writeStorage('followed_ids', followedIds), [followedIds]);
@@ -342,10 +384,24 @@ export function App() {
     return () => clearInterval(timer);
   }, [reminderIntervalMin, revisions, user.courseId, pushToast]);
 
-  const dismissWelcome = (openAuthAfter = false) => {
-    writeStorage('welcomed_v4', true);
-    setShowWelcome(false);
-    if (openAuthAfter) setShowAuthModal(true);
+  const handleCompleteAuth = (profile: UserProfile, isNew: boolean) => {
+    setUser(profile);
+    setSavedAccounts((prev) => {
+      const others = prev.filter((a) => a.email.toLowerCase() !== profile.email.toLowerCase());
+      return [profile, ...others];
+    });
+    setActiveTab('home');
+    pushToast(
+      isNew ? 'Account Created!' : 'Welcome Back!',
+      `Logged in as ${profile.name} (@${profile.username} • ${profile.role === 'teacher' ? 'Teacher' : 'Student'})`,
+      'success'
+    );
+  };
+
+  const handleLogout = () => {
+    setUser({ ...DEFAULT_USER, registered: false });
+    setShowAuthModal(false);
+    pushToast('Logged Out', 'Sign in again anytime with your email or mobile.', 'info');
   };
 
   // Update helper supporting both custom & generated 10K posts
@@ -701,8 +757,8 @@ export function App() {
     setCustomPosts(SEED_FEED_POSTS);
     setCustomReels(SEED_REELS);
     setDmThreads(SEED_DM_THREADS);
+    setSavedAccounts([]);
     setIsAdmin(false);
-    setShowWelcome(true);
     pushToast('Data Reset', 'Restored default TotalBook data.', 'info');
   };
 
@@ -710,9 +766,9 @@ export function App() {
     <div className="app-shell">
       {showWelcome && (
         <WelcomeScreen
-          onRegister={() => dismissWelcome(true)}
-          onLogin={() => dismissWelcome(true)}
-          onContinueGuest={() => dismissWelcome(false)}
+          savedAccounts={savedAccounts}
+          onCompleteAuth={handleCompleteAuth}
+          onSecretAdminTrigger={() => setShowAdminModal(true)}
         />
       )}
 
@@ -953,12 +1009,19 @@ export function App() {
               stats={stats}
               posts={customPosts}
               reels={customReels}
-              onUpdateUser={setUser}
+              followedCount={followedIds.length}
+              onUpdateUser={(next) => {
+                setUser(next);
+                setSavedAccounts((prev) =>
+                  prev.map((a) => (a.email.toLowerCase() === next.email.toLowerCase() ? next : a))
+                );
+              }}
               onToggleTheme={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
-              onOpenAuth={() => setShowAuthModal(true)}
+              onOpenEditProfile={() => setShowAuthModal(true)}
               onOpenSettings={() => setShowSettingsModal(true)}
               onOpenCreate={(k) => setCreateKind(k)}
               onOpenReels={() => setActiveTab('reels')}
+              onLogout={handleLogout}
               onNotify={(title, body) => pushToast(title, body, 'success')}
             />
           )}
@@ -1133,11 +1196,16 @@ export function App() {
         <AuthModal
           currentUser={user}
           onClose={() => setShowAuthModal(false)}
+          onSecretAdminTrigger={() => setShowAdminModal(true)}
           onSaveAccount={(profile) => {
             setUser(profile);
+            setSavedAccounts((prev) => {
+              const others = prev.filter((a) => a.email.toLowerCase() !== profile.email.toLowerCase());
+              return [profile, ...others];
+            });
             pushToast(
-              'Account Ready!',
-              `Signed in as ${profile.name} (${profile.role === 'teacher' ? 'Teacher' : 'Student'}).`,
+              'Profile Updated!',
+              `Saved details for ${profile.name} (@${profile.username}).`,
               'success'
             );
           }}

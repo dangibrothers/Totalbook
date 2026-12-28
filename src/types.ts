@@ -44,9 +44,18 @@ export interface CourseInfo {
 export interface UserProfile {
   id: string;
   name: string;
+  username: string;
   email: string;
+  mobile: string;
+  address: string;
+  state: string;
+  pincode?: string;
+  institute?: string;
+  subjectsTaught?: string;
+  experienceYears?: string;
   role: AccountRole;
-  provider: 'google-local' | 'guest';
+  registered: boolean;
+  provider: 'google-local' | 'email-local';
   avatarColor: string;
   photoUrl?: string;
   bio: string;
