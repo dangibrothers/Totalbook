@@ -58,7 +58,14 @@ import {
   readStorage,
   writeStorage,
 } from './utils/storage';
-import { isAdminSessionActive } from './utils/adminAuth';
+import {
+  getAdminSettings,
+  getBlockedUserIds,
+  isAdminSessionActive,
+  saveAdminSettings,
+  saveBlockedUserIds,
+  type AdminSettings,
+} from './utils/adminAuth';
 import { playSoftChime, sendBrowserNotification } from './utils/notifications';
 import { Sidebar } from './components/Sidebar';
 import { WelcomeScreen } from './components/WelcomeScreen';
@@ -69,7 +76,7 @@ import { ProfileView } from './components/ProfileView';
 import { LeaderboardView } from './components/LeaderboardView';
 import { GamesView } from './components/GamesView';
 import { CreateModal, type CreateKind } from './components/CreateModal';
-import { AdminPanel } from './components/AdminPanel';
+import { AdminPanel, type BroadcastPayload } from './components/AdminPanel';
 import { BooksView } from './components/BooksView';
 import { CoursesView } from './components/CoursesView';
 import { TutorView } from './components/TutorView';
@@ -154,6 +161,8 @@ export function App() {
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showAdminModal, setShowAdminModal] = useState(false);
   const [isAdmin, setIsAdmin] = useState<boolean>(() => isAdminSessionActive());
+  const [adminSettings, setAdminSettings] = useState<AdminSettings>(() => getAdminSettings());
+  const [blockedUserIds, setBlockedUserIds] = useState<string[]>(() => getBlockedUserIds());
   const [createKind, setCreateKind] = useState<CreateKind | null>(null);
   const [readingBook, setReadingBook] = useState<BookItem | null>(null);
   const [tutorTopicSeed, setTutorTopicSeed] = useState<string | undefined>(undefined);
@@ -594,10 +603,31 @@ export function App() {
   };
 
   // Admin Handlers
+  const handleUpdateAdminSettings = (next: AdminSettings) => {
+    setAdminSettings(next);
+    saveAdminSettings(next);
+  };
+  const handleToggleBlockUser = (userId: string, label: string) => {
+    setBlockedUserIds((prev) => {
+      const exists = prev.includes(userId);
+      const next = exists ? prev.filter((id) => id !== userId) : [...prev, userId];
+      saveBlockedUserIds(next);
+      pushToast(exists ? 'User Unblocked' : 'User Blocked', `${label} status updated.`, exists ? 'success' : 'info');
+      return next;
+    });
+  };
   const handleDeletePost = (id: string) => {
     setDeletedPostIds((prev) => [...prev, id]);
     setCustomPosts((prev) => prev.filter((p) => p.id !== id));
     pushToast('Post Deleted', 'Removed by Admin.', 'info');
+  };
+  const handleDeleteComment = (postId: string, commentId: string) => {
+    updateAnyPost(postId, (p) => ({ ...p, comments: p.comments.filter((c) => c.id !== commentId) }));
+    pushToast('Comment Removed', 'Moderated by Admin.', 'info');
+  };
+  const handleClearDeletedPosts = () => {
+    setDeletedPostIds([]);
+    pushToast('Posts Restored', 'Deleted post filter cleared.', 'success');
   };
   const handleTogglePinPost = (id: string) => {
     updateAnyPost(id, (p) => ({ ...p, pinned: !p.pinned }));
@@ -607,6 +637,14 @@ export function App() {
     setCustomReels((prev) => prev.filter((r) => r.id !== id));
     pushToast('Reel Deleted', 'Removed by Admin.', 'info');
   };
+  const handleCreateAdminReel = (reel: MockReel) => {
+    setCustomReels((prev) => [reel, ...prev]);
+    pushToast('Official Reel Live!', 'Added to Mock Reels feed.', 'success');
+  };
+  const handleCreateAdminStory = (story: StoryItem) => {
+    setCustomStories((prev) => [story, ...prev]);
+    pushToast('Admin Story Live!', 'Visible at front of Stories bar.', 'success');
+  };
   const handleDeleteStory = (id: string) => {
     setCustomStories((prev) => prev.filter((s) => s.id !== id));
     pushToast('Story Deleted', 'Removed by Admin.', 'info');
@@ -615,29 +653,101 @@ export function App() {
     setCreators((prev) => prev.map((c) => (c.id === id ? { ...c, verified: !c.verified } : c)));
     pushToast('Badge Updated', 'Verification toggled.', 'success');
   };
-  const handleBroadcastAnnouncement = (title: string, message: string) => {
+  const handleToggleDevBadgeCreator = (id: string) => {
+    setCreators((prev) => prev.map((c) => (c.id === id ? { ...c, isDeveloper: !c.isDeveloper } : c)));
+    pushToast('Role Badge Updated', 'Developer badge toggled.', 'success');
+  };
+  const handleAddCreator = (creator: TeacherProfile) => {
+    setCreators((prev) => [creator, ...prev]);
+    pushToast('Educator Added', `${creator.name} is now in directory.`, 'success');
+  };
+  const handleCreateAdminGroup = (name: string, subject: string, description: string) => {
+    const validCourseIds: CourseId[] = ['class-10', 'class-12', 'jee', 'neet', 'upsc', 'ssc', 'banking', 'coding', 'commerce', 'general'];
+    const courseKey = validCourseIds.includes(subject.toLowerCase() as CourseId) ? (subject.toLowerCase() as CourseId) : 'general';
+    const newGrp: StudyGroup = {
+      id: 'grp-adm-' + Date.now(),
+      name,
+      courseId: courseKey,
+      description,
+      membersCount: 1,
+      inviteCode: 'TB-' + Math.random().toString(36).slice(2, 6).toUpperCase(),
+      messages: [
+        {
+          id: 'gm-' + Date.now(),
+          senderName: 'TotalBook Admin',
+          senderEmail: 'admin@totalbook.in',
+          senderRole: 'teacher',
+          isDeveloper: true,
+          text: `Welcome to ${name}! Official study group created by Admin.`,
+          timestamp: new Date().toISOString(),
+          pinned: true,
+        },
+      ],
+    };
+    setGroups((prev) => [newGrp, ...prev]);
+    pushToast('Group Created', `${name} is now active.`, 'success');
+  };
+  const handleDeleteAdminGroup = (groupId: string) => {
+    setGroups((prev) => prev.filter((g) => g.id !== groupId));
+    pushToast('Group Deleted', 'Removed from study groups.', 'info');
+  };
+  const handleSendGroupAdminMsg = (groupId: string, text: string) => {
+    const msg: ChatMessage = {
+      id: 'gm-adm-' + Date.now(),
+      senderName: 'TotalBook Admin',
+      senderEmail: 'admin@totalbook.in',
+      senderRole: 'teacher',
+      isDeveloper: true,
+      text,
+      timestamp: new Date().toISOString(),
+      pinned: true,
+    };
+    setGroups((prev) => prev.map((g) => (g.id === groupId ? { ...g, messages: [...g.messages, msg] } : g)));
+    pushToast('Admin Notice Sent', 'Delivered inside group chat.', 'success');
+  };
+  const handleBroadcastAnnouncement = (payload: BroadcastPayload) => {
     const annPost: SocialPost = {
       id: 'ann-' + Date.now(),
-      type: 'note',
-      pinned: true,
+      type: payload.type,
+      pinned: payload.pin,
       authorId: user.id,
       authorName: 'TotalBook Admin',
       authorRole: 'teacher',
       isDeveloper: true,
-      authorQualification: 'Official Admin Broadcast',
+      authorQualification: `Official Admin • ${payload.priority}`,
       avatarColor: '#dc2626',
-      title,
-      caption: message,
-      courseId: 'general',
-      subject: 'Announcement',
+      title: payload.title,
+      caption: payload.message,
+      courseId: payload.courseId,
+      subject: payload.priority,
       createdAt: new Date().toISOString(),
       likes: 1,
       likedByMe: true,
       comments: [],
+      mediaUrl: payload.mediaUrl,
+      mediaType: payload.mediaUrl ? 'image' : undefined,
+      pollOptions: payload.pollOptions?.map((text, idx) => ({ id: `opt-${idx}`, text, votes: idx === 0 ? 1 : 0 })),
     };
     setCustomPosts((prev) => [annPost, ...prev]);
-    pushToast('Broadcast Live!', 'Pinned to top of Feed.', 'success');
-    setActiveTab('home');
+    if (payload.alsoStory) {
+      setCustomStories((prev) => [
+        {
+          id: 'ann-story-' + Date.now(),
+          authorId: 'dev-ankit',
+          authorName: 'TotalBook Admin',
+          authorRole: 'teacher',
+          isDeveloper: true,
+          authorQualification: payload.priority,
+          avatarColor: '#dc2626',
+          text: `${payload.title} — ${payload.message.slice(0, 90)}`,
+          bgColor: 'linear-gradient(135deg,#dc2626,#ea580c)',
+          createdAt: new Date().toISOString(),
+          views: 1,
+        },
+        ...prev,
+      ]);
+    }
+    pushToast('Broadcast Live!', payload.pin ? 'Pinned to top of Feed.' : 'Published to Feed.', 'success');
   };
 
   // Standard Handlers
@@ -928,6 +1038,18 @@ export function App() {
         </header>
 
         <main className="page-content">
+          {adminSettings.maintenanceMode && (
+            <div className="global-notice-banner warn" role="alert">
+              <span>⚠️ {adminSettings.maintenanceBanner}</span>
+              {isAdmin && <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowAdminModal(true)}>Manage</button>}
+            </div>
+          )}
+          {adminSettings.showGlobalNotice && adminSettings.globalNoticeText.trim() && (
+            <div className="global-notice-banner info" role="status">
+              <span>📢 {adminSettings.globalNoticeText}</span>
+              {isAdmin && <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowAdminModal(true)}>Edit</button>}
+            </div>
+          )}
           {activeTab === 'home' && (
             <FeedView
               user={user}
@@ -1186,6 +1308,7 @@ export function App() {
           isAdmin={isAdmin}
           onAdminChange={setIsAdmin}
           posts={combinedPosts}
+          deletedPostsCount={deletedPostIds.length}
           totalCommunityPosts={totalCommunityPosts}
           totalCommunityUsers={TOTAL_COMMUNITY_USERS}
           reels={allReels}
@@ -1193,13 +1316,28 @@ export function App() {
           groups={groups}
           dmThreads={dmThreads}
           creators={creators}
+          registeredAccounts={savedAccounts}
+          blockedUserIds={blockedUserIds}
+          adminSettings={adminSettings}
+          onUpdateSettings={handleUpdateAdminSettings}
+          onToggleBlockUser={handleToggleBlockUser}
           onDeletePost={handleDeletePost}
+          onDeleteComment={handleDeleteComment}
           onTogglePinPost={handleTogglePinPost}
           onDeleteReel={handleDeleteReel}
+          onCreateReel={handleCreateAdminReel}
+          onCreateStory={handleCreateAdminStory}
           onDeleteStory={handleDeleteStory}
           onToggleVerifyCreator={handleToggleVerifyCreator}
+          onToggleDevBadgeCreator={handleToggleDevBadgeCreator}
+          onAddCreator={handleAddCreator}
+          onCreateGroup={handleCreateAdminGroup}
+          onDeleteGroup={handleDeleteAdminGroup}
+          onSendGroupAdminMsg={handleSendGroupAdminMsg}
           onBroadcastAnnouncement={handleBroadcastAnnouncement}
+          onClearDeletedPosts={handleClearDeletedPosts}
           onOpenSupportDm={() => handleMessagePeer('dev-ankit', 'Mr. Ankit Dangi')}
+          onOpenUserDm={(peerId, peerName) => handleMessagePeer(peerId, peerName)}
           onClose={() => setShowAdminModal(false)}
           onNotify={(title, body) => pushToast(title, body, 'success')}
         />
