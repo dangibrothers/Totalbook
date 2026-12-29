@@ -27,11 +27,11 @@ export interface IssuedCertificateRecord {
   syncedToCloud?: boolean;
 }
 
-// GitHub Pages is static-only; avoid firing failing /api/* probes on *.github.io
+// GitHub Pages & static localhost previews don't serve /api/*
 function canUseVercelApi(): boolean {
   if (typeof window === 'undefined') return false;
   const host = window.location.hostname;
-  if (host.endsWith('.github.io')) return false;
+  if (host.endsWith('.github.io') || host === 'localhost' || host === '127.0.0.1') return false;
   return true;
 }
 

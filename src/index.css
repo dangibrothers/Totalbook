@@ -3192,7 +3192,7 @@ p {
   height: 26px;
   border-radius: 50%;
   object-fit: cover;
-  display: flex;
+  display: flex !important;
   align-items: center;
   justify-content: center;
   font-size: 0.72rem;
@@ -3229,7 +3229,7 @@ p {
     margin-left: -12px;
     margin-right: -12px;
   }
-  .bottom-nav-btn span {
+  .bottom-nav-btn > span:not(.bottom-dp-avatar) {
     display: none;
   }
 }

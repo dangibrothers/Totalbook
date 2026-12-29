@@ -1,4 +1,4 @@
-const CACHE_NAME = 'totalbook-v12';
+const CACHE_NAME = 'totalbook-v13';
 const STATIC_ASSETS = ['./manifest.webmanifest', './assets/icon-192.png', './assets/icon-512.png'];
 
 self.addEventListener('install', (event) => {
