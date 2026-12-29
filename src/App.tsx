@@ -962,18 +962,12 @@ export function App() {
               </button>
               <div
                 className="row"
-                style={{ gap: 7, cursor: 'pointer', userSelect: 'none' }}
+                style={{ gap: 6, cursor: 'pointer', userSelect: 'none' }}
                 onClick={handleSecretAdminTap}
               >
-                <img
-                  src="./assets/icon-192.png"
-                  alt="TotalBook"
-                  className="brand-icon"
-                  style={{ width: 28, height: 28, borderRadius: 7 }}
-                />
-                <strong style={{ fontFamily: 'var(--font-display)', fontSize: '1.16rem', whiteSpace: 'nowrap' }}>
+                <span className="ig-wordmark" style={{ fontSize: '1.78rem', whiteSpace: 'nowrap' }}>
                   TotalBook
-                </strong>
+                </span>
               </div>
             </div>
 

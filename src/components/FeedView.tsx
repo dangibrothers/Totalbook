@@ -136,6 +136,37 @@ export function FeedView({
         onMessageAuthor={onMessageTeacher}
       />
 
+      {/* Quick Study Shortcuts — 1-tap Instagram chip strip */}
+      <div className="ig-study-strip" aria-label="Quick study shortcuts">
+        <button type="button" className="ig-study-pill" onClick={() => onNavigate('books')}>
+          <BookOpen size={14} style={{ color: '#0095f6' }} /> Books 70K+
+        </button>
+        <button type="button" className="ig-study-pill" onClick={() => onNavigate('courses')}>
+          <GraduationCap size={14} style={{ color: '#833ab4' }} /> Courses 128+
+        </button>
+        <button type="button" className="ig-study-pill" onClick={() => onNavigate('certificates')}>
+          <Trophy size={14} style={{ color: '#d97706' }} /> Certificates
+        </button>
+        <button type="button" className="ig-study-pill" onClick={() => onNavigate('tests')}>
+          <PlaySquare size={14} style={{ color: '#e1306c' }} /> Mock Tests
+        </button>
+        <button type="button" className="ig-study-pill" onClick={() => onNavigate('tutor')}>
+          <Sparkles size={14} style={{ color: '#16a34a' }} /> AI Tutor
+        </button>
+        <button type="button" className="ig-study-pill" onClick={() => onNavigate('focus')}>
+          <Timer size={14} style={{ color: '#f77737' }} /> Focus ({stats.streakDays}d)
+        </button>
+        <button type="button" className="ig-study-pill" onClick={() => onNavigate('games')}>
+          <Sparkles size={14} style={{ color: '#7c3aed' }} /> Mind Games
+        </button>
+        <button type="button" className="ig-study-pill" onClick={() => onNavigate('jobs')}>
+          <Briefcase size={14} style={{ color: '#0284c7' }} /> Govt Jobs
+        </button>
+        <button type="button" className="ig-study-pill" onClick={() => onNavigate('explore')}>
+          <Search size={14} style={{ color: '#262626' }} /> Find People
+        </button>
+      </div>
+
       <div className="feed-layout">
         <div className="stack-md">
           {/* Quick Colorful Composer Strip */}
@@ -540,101 +571,120 @@ export function FeedView({
           )}
         </div>
 
-        {/* Desktop Right Rail */}
-        <aside className="stack-md">
-          {/* Featured Developer Support Card */}
-          <div className="surface stack-sm" style={{ borderColor: '#f59e0b66', background: 'linear-gradient(155deg, var(--bg-surface) 0%, var(--accent-saffron-soft) 100%)' }}>
-            <div className="row" style={{ gap: 10 }}>
-              <img src="./assets/dp-ankit.jpg" alt="Mr. Ankit Dangi" className="post-avatar" style={{ width: 46, height: 46, border: '2px solid #d97706' }} />
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: 700, fontSize: '0.92rem', display: 'flex', alignItems: 'center', gap: 4 }}>
-                  Mr. Ankit Dangi
-                  <Code2 size={14} style={{ color: '#d97706' }} />
-                </div>
-                <span className="dev-badge" style={{ marginTop: 2 }}>Verified Dev • Support</span>
-              </div>
-            </div>
-            <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-              Report bugs, request features, or share feedback directly with TotalBook’s developer.
-            </p>
+        {/* Authentic Instagram Desktop Right Rail */}
+        <aside className="ig-right-rail">
+          {/* Current User Row */}
+          <div className="ig-switch-row">
             <button
-              id="btn-support-ankit"
-              className="btn btn-primary btn-sm"
-              style={{ width: '100%' }}
-              onClick={() => onMessageTeacher('dev-ankit', 'Mr. Ankit Dangi')}
+              type="button"
+              onClick={() => onNavigate('profile')}
+              className="row"
+              style={{ gap: 12, background: 'none', border: 'none', padding: 0, textAlign: 'left', minWidth: 0, flex: 1, cursor: 'pointer' }}
             >
-              <MessageCircle size={14} /> Support / Report Bug
+              {user.photoUrl ? (
+                <img src={user.photoUrl} alt={user.name} className="post-avatar" style={{ width: 46, height: 46 }} />
+              ) : (
+                <div className="post-avatar" style={{ width: 46, height: 46, background: user.avatarColor }}>
+                  {user.name.slice(0, 1).toUpperCase()}
+                </div>
+              )}
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {user.username || 'student'}
+                </div>
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {user.name}
+                </div>
+              </div>
+            </button>
+            <button type="button" className="ig-inline-link" onClick={() => onNavigate('profile')}>
+              Profile
             </button>
           </div>
 
-          <div className="surface stack-md">
-            <div className="row-between">
-              <h3>Verified Teachers</h3>
-              <span className="verified-badge">DM Open</span>
+          {/* Suggested for you Header */}
+          <div className="row-between" style={{ padding: '0 2px' }}>
+            <span style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-muted)' }}>Suggested for you</span>
+            <button type="button" className="ig-inline-link muted" onClick={() => onNavigate('explore')}>
+              See All
+            </button>
+          </div>
+
+          {/* Featured Dev Support + Verified Educators */}
+          <div className="stack-sm" style={{ gap: 12 }}>
+            <div className="ig-suggest-row">
+              <div className="row" style={{ gap: 10, minWidth: 0, flex: 1, flexWrap: 'nowrap' }}>
+                <img src="./assets/dp-ankit.jpg" alt="Mr. Ankit Dangi" className="post-avatar" style={{ width: 40, height: 40, border: '2px solid #f59e0b' }} />
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: '0.85rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4 }}>
+                    <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>ankit.dangi</span>
+                    <Code2 size={13} style={{ color: '#d97706', flexShrink: 0 }} />
+                  </div>
+                  <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>Founder &amp; Verified Dev</div>
+                </div>
+              </div>
+              <button
+                id="btn-support-ankit"
+                type="button"
+                className="ig-inline-link"
+                onClick={() => onMessageTeacher('dev-ankit', 'Mr. Ankit Dangi')}
+              >
+                Support
+              </button>
             </div>
-            <div className="stack-sm">
-              {teachers.filter((tc) => !tc.isDeveloper).slice(0, 4).map((tch) => (
-                <div key={tch.id} className="row-between" style={{ gap: 8, flexWrap: 'nowrap' }}>
-                  <div className="row" style={{ gap: 9, minWidth: 0, flex: 1, flexWrap: 'nowrap' }}>
-                    {tch.photoUrl ? (
-                      <img src={tch.photoUrl} alt={tch.name} className="post-avatar" style={{ width: 36, height: 36 }} />
-                    ) : (
-                      <div className="post-avatar" style={{ width: 36, height: 36, background: tch.avatarColor }}>
-                        {tch.name.slice(0, 1)}
-                      </div>
-                    )}
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <div style={{ fontSize: '0.86rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}>
-                        <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          {tch.name}
-                        </span>
-                        {tch.verified && <BadgeCheck size={13} style={{ color: '#0284c7', flexShrink: 0 }} />}
-                      </div>
-                      <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {tch.qualification}
-                      </div>
+
+            {teachers.filter((tc) => !tc.isDeveloper).slice(0, 5).map((tch) => (
+              <div key={tch.id} className="ig-suggest-row">
+                <div className="row" style={{ gap: 10, minWidth: 0, flex: 1, flexWrap: 'nowrap' }}>
+                  {tch.photoUrl ? (
+                    <img src={tch.photoUrl} alt={tch.name} className="post-avatar" style={{ width: 40, height: 40 }} />
+                  ) : (
+                    <div className="post-avatar" style={{ width: 40, height: 40, background: tch.avatarColor }}>
+                      {tch.name.slice(0, 1)}
+                    </div>
+                  )}
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: '0.85rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4 }}>
+                      <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {tch.name}
+                      </span>
+                      {tch.verified && <BadgeCheck size={13} style={{ color: '#0095f6', flexShrink: 0 }} />}
+                    </div>
+                    <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {tch.qualification}
                     </div>
                   </div>
-                  <button
-                    className="btn btn-soft btn-sm"
-                    style={{ flexShrink: 0 }}
-                    onClick={() => onMessageTeacher(tch.id, tch.name)}
-                  >
-                    Msg
-                  </button>
                 </div>
-              ))}
-            </div>
+                <button
+                  type="button"
+                  className="ig-inline-link"
+                  onClick={() => onMessageTeacher(tch.id, tch.name)}
+                >
+                  Message
+                </button>
+              </div>
+            ))}
           </div>
 
-          <div className="surface stack-sm">
-            <h3>Explore TotalBook</h3>
-            <button className="nav-item" onClick={() => onNavigate('books')}>
-              <BookOpen size={16} /> 70,000+ Free Books Library
+          {isAdmin && (
+            <button type="button" className="btn btn-secondary btn-sm" onClick={onOpenAdmin}>
+              <ShieldCheck size={14} /> Open Admin Console
             </button>
-            <button className="nav-item" onClick={() => onNavigate('courses')}>
-              <GraduationCap size={16} /> 128+ Courses & Exams
-            </button>
-            <button className="nav-item" onClick={() => onNavigate('tutor')}>
-              <Sparkles size={16} /> Gemini Browser Tutor
-            </button>
-            <button className="nav-item" onClick={() => onNavigate('focus')}>
-              <Timer size={16} /> Focus Timer ({stats.streakDays}d)
-            </button>
-            <button className="nav-item" onClick={() => onNavigate('games')}>
-              <PlaySquare size={16} /> 5 Mind Games (Ludo, Zero-Kaata+)
-            </button>
-            <button className="nav-item" onClick={() => onNavigate('leaderboard')}>
-              <Trophy size={16} /> Leaderboard (600 Users)
-            </button>
-            <button className="nav-item" onClick={() => onNavigate('jobs')}>
-              <Briefcase size={16} /> Govt & Private Jobs
-            </button>
-            {isAdmin && (
-              <button className="nav-item" onClick={onOpenAdmin}>
-                <ShieldCheck size={16} /> Admin Console (ON)
-              </button>
-            )}
+          )}
+
+          {/* Minimal Instagram-Style Footer */}
+          <div className="ig-footer-links">
+            <button type="button" onClick={() => onNavigate('books')}>Books</button> ·{' '}
+            <button type="button" onClick={() => onNavigate('courses')}>Courses</button> ·{' '}
+            <button type="button" onClick={() => onNavigate('certificates')}>Certificates</button> ·{' '}
+            <button type="button" onClick={() => onNavigate('tests')}>Mock Tests</button> ·{' '}
+            <button type="button" onClick={() => onNavigate('jobs')}>Jobs</button> ·{' '}
+            <button type="button" onClick={() => onNavigate('games')}>Games</button> ·{' '}
+            <button type="button" onClick={() => onNavigate('leaderboard')}>Leaderboard</button> ·{' '}
+            <button type="button" onClick={() => onNavigate('pdf')}>PDF Tools</button>
+            <div style={{ marginTop: 10, fontSize: '0.68rem', letterSpacing: '0.03em' }}>
+              © 2026 TOTALBOOK BY MR. ANKIT DANGI
+            </div>
           </div>
         </aside>
       </div>

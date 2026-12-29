@@ -9,7 +9,6 @@ import {
   Briefcase,
   MessageCircle,
   PlaySquare,
-  User,
   Plus,
   Download,
   X,
@@ -70,23 +69,25 @@ export function Sidebar({
   mobileOpen,
   onCloseMobile,
 }: SidebarProps) {
-  const navItems: { id: AppTab; label: string; icon: React.ReactNode; badge?: number }[] = [
-    { id: 'home', label: 'Feed (10K+)', icon: <Home size={18} /> },
-    { id: 'explore', label: 'Search Profiles', icon: <Search size={18} /> },
-    { id: 'reels', label: 'Mock Reels (210+)', icon: <PlaySquare size={18} /> },
-    { id: 'games', label: 'Mind Games (5)', icon: <Gamepad2 size={18} /> },
-    { id: 'inbox', label: 'Inbox & Groups', icon: <MessageCircle size={18} /> },
-    { id: 'leaderboard', label: 'Leaderboard (600)', icon: <Trophy size={18} /> },
+  const primaryNav: { id: AppTab; label: string; icon: React.ReactNode; badge?: number }[] = [
+    { id: 'home', label: 'Home', icon: <Home size={22} /> },
+    { id: 'explore', label: 'Search', icon: <Search size={22} /> },
+    { id: 'reels', label: 'Reels', icon: <PlaySquare size={22} /> },
+    { id: 'inbox', label: 'Messages', icon: <MessageCircle size={22} /> },
+    { id: 'reminders', label: 'Notifications', icon: <Bell size={22} />, badge: dueRevisionsCount || undefined },
+  ];
+
+  const studyNav: { id: AppTab; label: string; icon: React.ReactNode }[] = [
     { id: 'books', label: t.navBooks, icon: <BookOpen size={18} /> },
     { id: 'courses', label: t.navCourses, icon: <GraduationCap size={18} /> },
-    { id: 'certificates', label: 'Certificates & Badges', icon: <Award size={18} /> },
-    { id: 'tests', label: 'Full Mock Tests', icon: <ClipboardCheck size={18} /> },
+    { id: 'certificates', label: 'Certificates', icon: <Award size={18} /> },
+    { id: 'tests', label: 'Mock Tests', icon: <ClipboardCheck size={18} /> },
     { id: 'tutor', label: t.navTutor, icon: <Sparkles size={18} /> },
     { id: 'focus', label: t.navFocus, icon: <Timer size={18} /> },
-    { id: 'reminders', label: t.navReminders, icon: <Bell size={18} />, badge: dueRevisionsCount || undefined },
     { id: 'pdf', label: t.navPdf, icon: <FileText size={18} /> },
     { id: 'jobs', label: t.navJobs, icon: <Briefcase size={18} /> },
-    { id: 'profile', label: 'Profile', icon: <User size={18} /> },
+    { id: 'games', label: 'Mind Games (5)', icon: <Gamepad2 size={18} /> },
+    { id: 'leaderboard', label: 'Leaderboard', icon: <Trophy size={18} /> },
   ];
 
   const handleNav = (id: AppTab) => {
@@ -103,11 +104,7 @@ export function Sidebar({
           onClick={onSecretAdminTap}
           title="TotalBook"
         >
-          <img src="./assets/icon-192.png" alt="TotalBook" className="brand-icon" />
-          <div>
-            <div className="brand-name">TotalBook</div>
-            <div className="brand-tagline">by Mr. Ankit Dangi</div>
-          </div>
+          <span className="brand-name ig-wordmark">TotalBook</span>
         </div>
         {isDrawer && (
           <button id="btn-close-drawer" className="btn-icon" onClick={onCloseMobile} aria-label="Close menu">
@@ -116,20 +113,9 @@ export function Sidebar({
         )}
       </div>
 
-      <button
-        id={`btn-sidebar-create-${isDrawer ? 'm' : 'd'}`}
-        className="btn btn-primary"
-        style={{ width: '100%', marginBottom: 12 }}
-        onClick={() => {
-          onCloseMobile();
-          onOpenCreate();
-        }}
-      >
-        <Plus size={17} /> Create Post / Reel
-      </button>
-
-      <nav className="nav-list" aria-label="Main navigation">
-        {navItems.map((item) => (
+      {/* Primary Instagram Left Rail */}
+      <nav className="nav-list" aria-label="Primary navigation">
+        {primaryNav.map((item) => (
           <button
             key={item.id}
             id={`nav-${isDrawer ? 'm-' : ''}${item.id}`}
@@ -138,7 +124,51 @@ export function Sidebar({
           >
             {item.icon}
             <span>{item.label}</span>
-            {item.badge ? <span className="nav-badge">{item.badge}</span> : null}
+            {item.badge ? <span className="nav-badge" style={{ background: '#ff3040', color: '#fff' }}>{item.badge}</span> : null}
+          </button>
+        ))}
+
+        <button
+          id={`btn-sidebar-create-${isDrawer ? 'm' : 'd'}`}
+          className="nav-item"
+          onClick={() => {
+            onCloseMobile();
+            onOpenCreate();
+          }}
+        >
+          <Plus size={22} style={{ border: '1.8px solid currentColor', borderRadius: 6, padding: 1 }} />
+          <span>Create</span>
+        </button>
+
+        <button
+          id={`btn-profile-nav-${isDrawer ? 'm' : 'd'}`}
+          className={`nav-item ${activeTab === 'profile' ? 'active' : ''}`}
+          onClick={() => handleNav('profile')}
+        >
+          {user.photoUrl ? (
+            <img src={user.photoUrl} alt={user.name} className="bottom-dp-avatar" style={{ width: 24, height: 24 }} />
+          ) : (
+            <span className="bottom-dp-avatar" style={{ width: 24, height: 24, background: user.avatarColor }}>
+              {user.name.slice(0, 1).toUpperCase()}
+            </span>
+          )}
+          <span>Profile</span>
+        </button>
+      </nav>
+
+      {/* Study & Tools Section */}
+      <div className="sidebar-section-label">Study Tools</div>
+      <nav className="nav-list" aria-label="Study tools">
+        {studyNav.map((item) => (
+          <button
+            key={item.id}
+            id={`nav-${isDrawer ? 'm-' : ''}${item.id}`}
+            className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
+            style={{ padding: '8px 12px', fontSize: '0.86rem' }}
+            onClick={() => handleNav(item.id)}
+          >
+            {item.icon}
+            <span>{item.label}</span>
           </button>
         ))}
       </nav>
@@ -236,47 +266,53 @@ export function Sidebar({
         </div>
       )}
 
-      {/* 5-Tab Social Media Bottom Bar on Mobile */}
+      {/* Exact Instagram 5-Icon Mobile Bottom Bar: Home | Search | Create | Reels | Profile DP */}
       <nav className="bottom-nav" aria-label="Mobile navigation">
         <button
           id="bnav-home"
           className={`bottom-nav-btn ${activeTab === 'home' ? 'active' : ''}`}
           onClick={() => onSelectTab('home')}
+          aria-label="Home"
         >
-          <Home size={21} />
-          <span>Feed</span>
+          <Home size={24} />
         </button>
         <button
-          id="bnav-reels"
-          className={`bottom-nav-btn ${activeTab === 'reels' ? 'active' : ''}`}
-          onClick={() => onSelectTab('reels')}
+          id="bnav-explore"
+          className={`bottom-nav-btn ${activeTab === 'explore' ? 'active' : ''}`}
+          onClick={() => onSelectTab('explore')}
+          aria-label="Search Profiles"
         >
-          <PlaySquare size={21} />
-          <span>Reels</span>
+          <Search size={24} />
         </button>
         <button
           id="bnav-create"
           className="bottom-create-btn"
           onClick={onOpenCreate}
-          aria-label="Create note, poll, mock reel, or story"
+          aria-label="Create post, reel, or story"
         >
-          <Plus size={22} />
+          <Plus size={20} />
         </button>
         <button
-          id="bnav-inbox"
-          className={`bottom-nav-btn ${activeTab === 'inbox' ? 'active' : ''}`}
-          onClick={() => onSelectTab('inbox')}
+          id="bnav-reels"
+          className={`bottom-nav-btn ${activeTab === 'reels' ? 'active' : ''}`}
+          onClick={() => onSelectTab('reels')}
+          aria-label="Reels"
         >
-          <MessageCircle size={21} />
-          <span>Inbox</span>
+          <PlaySquare size={24} />
         </button>
         <button
           id="bnav-profile"
           className={`bottom-nav-btn ${activeTab === 'profile' ? 'active' : ''}`}
           onClick={() => onSelectTab('profile')}
+          aria-label="Profile"
         >
-          <User size={21} />
-          <span>Profile</span>
+          {user.photoUrl ? (
+            <img src={user.photoUrl} alt={user.name} className="bottom-dp-avatar" />
+          ) : (
+            <span className="bottom-dp-avatar" style={{ background: user.avatarColor }}>
+              {user.name.slice(0, 1).toUpperCase()}
+            </span>
+          )}
         </button>
       </nav>
     </>
