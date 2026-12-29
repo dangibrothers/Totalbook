@@ -7,6 +7,7 @@ import {
   Users,
   X,
   Check,
+  CheckCheck,
   BadgeCheck,
   MessageCircle,
   Paperclip,
@@ -41,6 +42,7 @@ interface InboxViewProps {
   onReactGroupMsg: (groupId: string, msgId: string, emoji: string) => void;
   onTogglePin: (groupId: string, msgId: string) => void;
   onCreateGroup: (name: string, courseId: CourseId, description: string) => void;
+  onMarkThreadSeen?: (threadId: string) => void;
   onNotify: (title: string, body: string) => void;
 }
 
@@ -62,6 +64,26 @@ function formatBytes(n?: number): string {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+function formatClock(iso?: string): string {
+  if (!iso) return '';
+  try {
+    return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  } catch {
+    return '';
+  }
+}
+
+function formatPresence(online?: boolean, lastActive?: string): { text: string; isOnline: boolean } {
+  if (online) return { text: 'Active now', isOnline: true };
+  if (!lastActive) return { text: 'Active recently', isOnline: false };
+  const diffMin = Math.max(0, Math.floor((Date.now() - new Date(lastActive).getTime()) / 60000));
+  if (diffMin < 2) return { text: 'Active now', isOnline: true };
+  if (diffMin < 60) return { text: `Last seen ${diffMin}m ago`, isOnline: false };
+  const hrs = Math.floor(diffMin / 60);
+  if (hrs < 24) return { text: `Last seen ${hrs}h ago`, isOnline: false };
+  return { text: `Last seen ${Math.floor(hrs / 24)}d ago`, isOnline: false };
+}
+
 export function InboxView({
   user,
   dmThreads,
@@ -72,6 +94,7 @@ export function InboxView({
   onReactGroupMsg,
   onTogglePin,
   onCreateGroup,
+  onMarkThreadSeen,
   onNotify,
 }: InboxViewProps) {
   const [filter, setFilter] = useState<'all' | 'dm' | 'group'>('all');
@@ -102,6 +125,13 @@ export function InboxView({
   const activeId = activeKey.slice(isDm ? 3 : 4);
   const activeDm = isDm ? dmThreads.find((d) => d.id === activeId) : undefined;
   const activeGroup = !isDm ? groups.find((g) => g.id === activeId) : undefined;
+
+  useEffect(() => {
+    if (activeDm && onMarkThreadSeen) {
+      onMarkThreadSeen(activeDm.id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeDm?.id]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -420,8 +450,17 @@ export function InboxView({
                         <span className="verified-badge"><BadgeCheck size={11} /> Teacher</span>
                       )}
                     </div>
-                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                      {activeDm.peerQualification}
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                      {(() => {
+                        const p = formatPresence(activeDm.peerOnline ?? activeDm.isDeveloper, activeDm.peerLastActive);
+                        return (
+                          <span style={{ color: p.isOnline ? '#16a34a' : 'var(--text-muted)', fontWeight: p.isOnline ? 600 : 400, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                            <span style={{ width: 7, height: 7, borderRadius: '50%', background: p.isOnline ? '#22c55e' : '#94a3b8', display: 'inline-block' }} />
+                            {p.text}
+                          </span>
+                        );
+                      })()}
+                      <span>• {activeDm.peerQualification}</span>
                     </div>
                   </div>
                 </div>
@@ -430,13 +469,53 @@ export function InboxView({
               <div className="chat-messages">
                 {activeDm.messages.map((msg) => {
                   const mine = msg.senderEmail === user.email;
+                  const status = msg.status || (msg.seenAt ? 'seen' : msg.deliveredAt ? 'delivered' : 'sent');
+                  const sentTime = formatClock(msg.timestamp);
+                  const delivTime = formatClock(msg.deliveredAt);
+                  const seenTime = formatClock(msg.seenAt);
                   return (
                     <div key={msg.id} className={`msg-bubble ${mine ? 'mine' : ''}`}>
                       <div className="msg-meta">
                         <strong>{mine ? 'You' : msg.senderName}</strong>
-                        <span>{new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                        <span>Sent {sentTime}</span>
                       </div>
                       {renderMessageContent(msg, mine)}
+                      {mine && (
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'flex-end',
+                            gap: 4,
+                            fontSize: '0.66rem',
+                            marginTop: 4,
+                            opacity: 0.92,
+                          }}
+                          title={`Sent: ${sentTime}${delivTime ? ` • Received: ${delivTime}` : ''}${seenTime ? ` • Seen: ${seenTime}` : ''}`}
+                        >
+                          {status === 'seen' ? (
+                            <>
+                              <CheckCheck size={13} style={{ color: '#7dd3fc' }} />
+                              <span>Seen {seenTime || sentTime}</span>
+                            </>
+                          ) : status === 'delivered' ? (
+                            <>
+                              <CheckCheck size={13} style={{ color: 'rgba(255,255,255,0.8)' }} />
+                              <span>Received {delivTime || sentTime}</span>
+                            </>
+                          ) : (
+                            <>
+                              <Check size={12} style={{ color: 'rgba(255,255,255,0.8)' }} />
+                              <span>Sent {sentTime}</span>
+                            </>
+                          )}
+                        </div>
+                      )}
+                      {!mine && (
+                        <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)', marginTop: 3 }}>
+                          Received {formatClock(msg.deliveredAt || msg.timestamp)}
+                        </div>
+                      )}
                     </div>
                   );
                 })}

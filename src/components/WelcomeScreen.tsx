@@ -15,12 +15,14 @@ import {
   EyeOff,
   KeyRound,
   ArrowLeft,
+  Mail,
 } from 'lucide-react';
 import type { AccountRole, CourseId, LanguageCode, UserProfile } from '../types';
 import { COURSES } from '../data/courses';
 import { LANGUAGES } from '../data/translations';
 import { INDIAN_STATES } from '../data/states';
 import { hashUserPassword, verifyUserPassword } from '../utils/userAuth';
+import { confirmPasswordResetOtp, requestPasswordResetEmail } from '../utils/cloudApi';
 
 interface WelcomeScreenProps {
   savedAccounts: UserProfile[];
@@ -47,7 +49,11 @@ export function WelcomeScreen({
   const [showLoginPass, setShowLoginPass] = useState(false);
 
   // Forgot password fields
+  const [forgotMethod, setForgotMethod] = useState<'email' | 'mobile'>('email');
   const [forgotIdentifier, setForgotIdentifier] = useState('');
+  const [forgotOtp, setForgotOtp] = useState('');
+  const [emailOtpSent, setEmailOtpSent] = useState(false);
+  const [emailSending, setEmailSending] = useState(false);
   const [forgotLast4, setForgotLast4] = useState('');
   const [forgotNewPass, setForgotNewPass] = useState('');
   const [forgotConfirmPass, setForgotConfirmPass] = useState('');
@@ -158,16 +164,48 @@ export function WelcomeScreen({
     onCompleteAuth({ ...match, registered: true }, false, loginPassword || undefined);
   };
 
+  const handleSendEmailOtp = async () => {
+    setError('');
+    setInfoMsg('');
+    const cleanEmail = forgotIdentifier.trim().toLowerCase();
+    if (!cleanEmail.includes('@')) return setError('Enter a valid email address to receive OTP.');
+    setEmailSending(true);
+    const res = await requestPasswordResetEmail(cleanEmail);
+    setEmailSending(false);
+    if (!res.ok) return setError(res.error || 'Could not send reset email.');
+    setEmailOtpSent(true);
+    setInfoMsg(res.message || '6-digit OTP sent to your email! Check inbox or spam.');
+  };
+
   const handleForgotReset = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setInfoMsg('');
     const q = forgotIdentifier.trim().toLowerCase();
-    const digits = q.replace(/\D/g, '');
     if (!q) return setError('Enter your registered email, @username, or mobile number.');
-    if (forgotLast4.length !== 4) return setError('Enter the last 4 digits of your registered mobile number.');
     if (forgotNewPass.length < 4) return setError('New password must be at least 4 characters.');
     if (forgotNewPass !== forgotConfirmPass) return setError('Passwords do not match.');
+
+    if (forgotMethod === 'email') {
+      if (!/^\d{6}$/.test(forgotOtp.trim())) return setError('Enter the 6-digit OTP sent to your email.');
+      const res = await confirmPasswordResetOtp(q, forgotOtp.trim(), forgotNewPass);
+      if (!res.ok) return setError(res.error || 'OTP verification failed.');
+      // Also update local saved hash if account exists on this device
+      const localAcc = savedAccounts.find((a) => a.email.toLowerCase() === q);
+      if (localAcc) onResetPassword(localAcc.id, await hashUserPassword(forgotNewPass));
+      setMode('login');
+      setLoginIdentifier(q);
+      setLoginPassword('');
+      setForgotOtp('');
+      setEmailOtpSent(false);
+      setForgotNewPass('');
+      setForgotConfirmPass('');
+      setInfoMsg(res.message || 'Password reset via email successful! Login now.');
+      return;
+    }
+
+    const digits = q.replace(/\D/g, '');
+    if (forgotLast4.length !== 4) return setError('Enter the last 4 digits of your registered mobile number.');
 
     const match = savedAccounts.find(
       (acc) =>
@@ -458,34 +496,99 @@ export function WelcomeScreen({
 
         {mode === 'forgot' && (
           <form className="stack-sm auth-gate-form" onSubmit={handleForgotReset}>
-            <div style={{ textAlign: 'left', fontSize: '0.82rem', color: '#fde68a', fontWeight: 600 }}>
-              <KeyRound size={13} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 5 }} />
-              Reset Password (Verify Mobile Last 4 Digits)
+            <div className="tabs" style={{ width: '100%', background: 'rgba(255,255,255,0.14)' }}>
+              <button
+                type="button"
+                id="forgot-tab-email"
+                className="tab-btn"
+                style={{
+                  flex: 1,
+                  justifyContent: 'center',
+                  background: forgotMethod === 'email' ? '#fffdf8' : 'transparent',
+                  color: forgotMethod === 'email' ? '#0095f6' : 'rgba(255,253,248,0.9)',
+                  fontWeight: forgotMethod === 'email' ? 700 : 500,
+                }}
+                onClick={() => { setForgotMethod('email'); setError(''); setInfoMsg(''); }}
+              >
+                <Mail size={13} /> Email OTP
+              </button>
+              <button
+                type="button"
+                id="forgot-tab-mobile"
+                className="tab-btn"
+                style={{
+                  flex: 1,
+                  justifyContent: 'center',
+                  background: forgotMethod === 'mobile' ? '#fffdf8' : 'transparent',
+                  color: forgotMethod === 'mobile' ? '#0095f6' : 'rgba(255,253,248,0.9)',
+                  fontWeight: forgotMethod === 'mobile' ? 700 : 500,
+                }}
+                onClick={() => { setForgotMethod('mobile'); setError(''); setInfoMsg(''); }}
+              >
+                <Phone size={13} /> Mobile Last-4
+              </button>
             </div>
+
             <div style={{ textAlign: 'left' }}>
-              <label className="gate-label" htmlFor="forgot-id">Email, @Username, or Mobile</label>
-              <input
-                id="forgot-id"
-                className="gate-input"
-                placeholder="Enter your registered email / @username"
-                value={forgotIdentifier}
-                onChange={(e) => setForgotIdentifier(e.target.value)}
-                required
-              />
+              <label className="gate-label" htmlFor="forgot-id">
+                {forgotMethod === 'email' ? 'Registered Email Address' : 'Email, @Username, or Mobile'}
+              </label>
+              <div className="row" style={{ gap: 6 }}>
+                <input
+                  id="forgot-id"
+                  type={forgotMethod === 'email' ? 'email' : 'text'}
+                  className="gate-input"
+                  style={{ flex: 1 }}
+                  placeholder={forgotMethod === 'email' ? 'name@gmail.com' : 'email / @username'}
+                  value={forgotIdentifier}
+                  onChange={(e) => setForgotIdentifier(e.target.value)}
+                  required
+                />
+                {forgotMethod === 'email' && (
+                  <button
+                    type="button"
+                    id="btn-send-reset-otp"
+                    className="btn btn-primary btn-sm"
+                    disabled={emailSending}
+                    onClick={handleSendEmailOtp}
+                    style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
+                  >
+                    {emailSending ? 'Sending...' : emailOtpSent ? 'Resend OTP' : 'Send OTP'}
+                  </button>
+                )}
+              </div>
             </div>
-            <div style={{ textAlign: 'left' }}>
-              <label className="gate-label" htmlFor="forgot-last4">Last 4 Digits of Registered Mobile</label>
-              <input
-                id="forgot-last4"
-                maxLength={4}
-                inputMode="numeric"
-                className="gate-input"
-                placeholder="e.g. 3210"
-                value={forgotLast4}
-                onChange={(e) => setForgotLast4(e.target.value.replace(/\D/g, ''))}
-                required
-              />
-            </div>
+
+            {forgotMethod === 'email' ? (
+              <div style={{ textAlign: 'left' }}>
+                <label className="gate-label" htmlFor="forgot-otp">6-Digit Email OTP</label>
+                <input
+                  id="forgot-otp"
+                  maxLength={6}
+                  inputMode="numeric"
+                  className="gate-input"
+                  placeholder="Enter 6-digit OTP from email"
+                  value={forgotOtp}
+                  onChange={(e) => setForgotOtp(e.target.value.replace(/\D/g, ''))}
+                  required
+                />
+              </div>
+            ) : (
+              <div style={{ textAlign: 'left' }}>
+                <label className="gate-label" htmlFor="forgot-last4">Last 4 Digits of Registered Mobile</label>
+                <input
+                  id="forgot-last4"
+                  maxLength={4}
+                  inputMode="numeric"
+                  className="gate-input"
+                  placeholder="e.g. 3210"
+                  value={forgotLast4}
+                  onChange={(e) => setForgotLast4(e.target.value.replace(/\D/g, ''))}
+                  required
+                />
+              </div>
+            )}
+
             <div className="gate-grid-2">
               <div>
                 <label className="gate-label" htmlFor="forgot-newpass">New Password *</label>
@@ -512,6 +615,8 @@ export function WelcomeScreen({
                 />
               </div>
             </div>
+
+            {infoMsg && <div style={{ background: 'rgba(34,197,94,0.2)', border: '1px solid #4ade80', color: '#dcfce7', padding: '8px 12px', borderRadius: 10, fontSize: '0.82rem', fontWeight: 600 }}>{infoMsg}</div>}
             {error && <div className="gate-error">{error}</div>}
             <button id="btn-reset-password-submit" type="submit" className="btn btn-primary" style={{ width: '100%', padding: '11px' }}>
               Reset Password &amp; Continue
@@ -520,7 +625,7 @@ export function WelcomeScreen({
               type="button"
               className="btn btn-ghost btn-sm"
               style={{ color: '#fffdf8', alignSelf: 'center' }}
-              onClick={() => { setMode('login'); setError(''); }}
+              onClick={() => { setMode('login'); setError(''); setInfoMsg(''); }}
             >
               <ArrowLeft size={13} /> Back to Login
             </button>

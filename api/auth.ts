@@ -73,16 +73,22 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       const [row] = await sql`
         INSERT INTO users (
           id, name, username, email, password_hash, role, mobile, address, state, pincode,
-          institute, qualification, subjects_taught, experience_years, bio, course_id, language, photo_url
+          institute, qualification, subjects_taught, experience_years, bio, course_id, language, photo_url,
+          is_online, login_count, last_login_at, last_active_at
         ) VALUES (
           ${id}, ${name}, ${username}, ${email}, ${passwordHash}, ${role},
           ${String(body.mobile || '')}, ${String(body.address || '')}, ${String(body.state || '')},
           ${String(body.pincode || '')}, ${String(body.institute || '')}, ${String(body.qualification || '')},
           ${String(body.subjectsTaught || '')}, ${String(body.experienceYears || '')},
           ${String(body.bio || '')}, ${String(body.courseId || 'general')},
-          ${String(body.language || 'en')}, ${String(body.photoUrl || '')}
+          ${String(body.language || 'en')}, ${String(body.photoUrl || '')},
+          TRUE, 1, NOW(), NOW()
         )
         RETURNING *
+      `;
+      await sql`
+        INSERT INTO user_sessions (id, user_id, event_type, device_info)
+        VALUES (${`sess-${crypto.randomUUID()}`}, ${id}, 'register', ${String(req.headers?.['user-agent'] || '').slice(0, 140)})
       `;
       return res.status(201).json({ ok: true, user: sanitizeUser(row) });
     }
@@ -101,7 +107,17 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       if (rows.length === 0 || !verifyPassword(password, String(rows[0].password_hash))) {
         return res.status(401).json({ ok: false, error: 'Invalid username/email or password.' });
       }
-      return res.status(200).json({ ok: true, user: sanitizeUser(rows[0]) });
+      const [updated] = await sql`
+        UPDATE users
+        SET is_online = TRUE, login_count = login_count + 1, last_login_at = NOW(), last_active_at = NOW()
+        WHERE id = ${String(rows[0].id)}
+        RETURNING *
+      `;
+      await sql`
+        INSERT INTO user_sessions (id, user_id, event_type, device_info)
+        VALUES (${`sess-${crypto.randomUUID()}`}, ${String(rows[0].id)}, 'login', ${String(req.headers?.['user-agent'] || '').slice(0, 140)})
+      `;
+      return res.status(200).json({ ok: true, user: sanitizeUser(updated || rows[0]) });
     }
 
     if (action === 'update_profile') {

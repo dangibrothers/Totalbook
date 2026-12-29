@@ -171,3 +171,99 @@ export async function verifyCertificateOnCloud(certId: string): Promise<IssuedCe
     return null;
   }
 }
+
+export async function syncActivityEvent(
+  userId: string,
+  event: 'login' | 'logout' | 'heartbeat'
+): Promise<boolean> {
+  if (!canUseVercelApi() || !cachedOnline || !userId) return false;
+  try {
+    const res = await fetch('/api/activity', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId, event }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function syncMessageToCloud(params: {
+  id: string;
+  threadId: string;
+  threadType: 'dm' | 'group';
+  senderId?: string;
+  senderName: string;
+  senderEmail: string;
+  recipientId?: string;
+  text: string;
+  sentAt: string;
+}): Promise<boolean> {
+  if (!canUseVercelApi() || !cachedOnline) return false;
+  try {
+    const res = await fetch('/api/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function syncMarkSeenToCloud(threadId: string, viewerId: string): Promise<boolean> {
+  if (!canUseVercelApi() || !cachedOnline) return false;
+  try {
+    const res = await fetch('/api/messages', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'seen', threadId, viewerId }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function requestPasswordResetEmail(email: string): Promise<{ ok: boolean; message?: string; error?: string }> {
+  if (!canUseVercelApi()) {
+    return {
+      ok: false,
+      error: 'Email OTP requires Vercel deployment with DATABASE_URL + RESEND_API_KEY. On this static site, use Mobile Last-4 Reset.',
+    };
+  }
+  try {
+    const res = await fetch('/api/forgot-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'send_otp', email }),
+    });
+    const data = (await res.json()) as { ok?: boolean; message?: string; error?: string };
+    return { ok: Boolean(data.ok), message: data.message, error: data.error };
+  } catch {
+    return { ok: false, error: 'Could not reach email reset API. Use Mobile Last-4 Reset below.' };
+  }
+}
+
+export async function confirmPasswordResetOtp(
+  email: string,
+  otp: string,
+  newPassword: string
+): Promise<{ ok: boolean; message?: string; error?: string }> {
+  if (!canUseVercelApi()) {
+    return { ok: false, error: 'Email OTP requires Vercel backend.' };
+  }
+  try {
+    const res = await fetch('/api/forgot-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'verify_reset', email, otp, newPassword }),
+    });
+    const data = (await res.json()) as { ok?: boolean; message?: string; error?: string };
+    return { ok: Boolean(data.ok), message: data.message, error: data.error };
+  } catch {
+    return { ok: false, error: 'Verification request failed.' };
+  }
+}

@@ -284,6 +284,19 @@ export function ProfileView({
             <span className="tag tag-saffron">{COURSE_MAP[user.courseId].shortName} • {stats.streakDays}d Streak</span>
           </div>
 
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 2 }}>
+            <span style={{ color: '#16a34a', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#22c55e', display: 'inline-block' }} />
+              Active now
+            </span>
+            {user.lastLoginAt && (
+              <span>
+                • Last login: {new Date(user.lastLoginAt).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+              </span>
+            )}
+            {user.loginCount ? <span>• {user.loginCount} logins</span> : null}
+          </div>
+
           {user.statusText && (
             <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', fontStyle: 'italic', marginTop: 2 }}>
               “{user.statusText}”

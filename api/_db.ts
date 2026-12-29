@@ -54,8 +54,59 @@ export async function ensureSchema(): Promise<void> {
       photo_url TEXT DEFAULT '',
       xp INTEGER NOT NULL DEFAULT 0,
       verified BOOLEAN NOT NULL DEFAULT FALSE,
+      is_online BOOLEAN NOT NULL DEFAULT FALSE,
+      login_count INTEGER NOT NULL DEFAULT 0,
+      last_login_at TIMESTAMPTZ,
+      last_logout_at TIMESTAMPTZ,
+      last_active_at TIMESTAMPTZ,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+  // Safe migrations for existing installations
+  await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS is_online BOOLEAN NOT NULL DEFAULT FALSE`;
+  await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS login_count INTEGER NOT NULL DEFAULT 0`;
+  await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ`;
+  await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_logout_at TIMESTAMPTZ`;
+  await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_active_at TIMESTAMPTZ`;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS user_sessions (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      event_type TEXT NOT NULL,
+      device_info TEXT DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+  await sql`
+    CREATE TABLE IF NOT EXISTS messages (
+      id TEXT PRIMARY KEY,
+      thread_id TEXT NOT NULL,
+      thread_type TEXT NOT NULL DEFAULT 'dm',
+      sender_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+      sender_name TEXT NOT NULL,
+      sender_email TEXT NOT NULL DEFAULT '',
+      recipient_id TEXT,
+      text TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'sent',
+      attachment_name TEXT DEFAULT '',
+      attachment_url TEXT DEFAULT '',
+      attachment_kind TEXT DEFAULT '',
+      sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      delivered_at TIMESTAMPTZ,
+      seen_at TIMESTAMPTZ
+    )
+  `;
+  await sql`
+    CREATE TABLE IF NOT EXISTS password_resets (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      email TEXT NOT NULL,
+      otp_hash TEXT NOT NULL,
+      expires_at TIMESTAMPTZ NOT NULL,
+      used BOOLEAN NOT NULL DEFAULT FALSE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `;
   await sql`
@@ -66,7 +117,7 @@ export async function ensureSchema(): Promise<void> {
       author_name TEXT NOT NULL,
       author_role TEXT NOT NULL DEFAULT 'student',
       author_qualification TEXT DEFAULT '',
-      avatar_color TEXT DEFAULT '#14533C',
+      avatar_color TEXT DEFAULT '#0095F6',
       author_photo_url TEXT DEFAULT '',
       title TEXT NOT NULL,
       caption TEXT NOT NULL DEFAULT '',

@@ -69,7 +69,15 @@ import {
 } from './utils/adminAuth';
 import { playSoftChime, sendBrowserNotification } from './utils/notifications';
 import { applyTabSeo } from './utils/seo';
-import { checkCloudHealth, syncCommentToCloud, syncPostToCloud, syncRegisterUser } from './utils/cloudApi';
+import {
+  checkCloudHealth,
+  syncActivityEvent,
+  syncCommentToCloud,
+  syncMarkSeenToCloud,
+  syncMessageToCloud,
+  syncPostToCloud,
+  syncRegisterUser,
+} from './utils/cloudApi';
 import { Sidebar } from './components/Sidebar';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { FeedView } from './components/FeedView';
@@ -427,19 +435,40 @@ export function App() {
     return () => clearInterval(timer);
   }, [reminderIntervalMin, revisions, user.courseId, pushToast]);
 
+  // Presence heartbeat — updates lastActiveAt locally & syncs to Vercel Postgres every 30s
+  useEffect(() => {
+    if (!user.registered || !user.id) return;
+    const ping = () => {
+      const now = new Date().toISOString();
+      setUser((prev) => ({ ...prev, lastActiveAt: now }));
+      void syncActivityEvent(user.id, 'heartbeat');
+    };
+    const timer = setInterval(ping, 30000);
+    return () => clearInterval(timer);
+  }, [user.registered, user.id]);
+
   const handleCompleteAuth = (profile: UserProfile, isNew: boolean, plainPassword?: string) => {
-    setUser(profile);
+    const now = new Date().toISOString();
+    const enriched: UserProfile = {
+      ...profile,
+      lastLoginAt: now,
+      lastActiveAt: now,
+      loginCount: (profile.loginCount || 0) + 1,
+    };
+    setUser(enriched);
     setSavedAccounts((prev) => {
-      const others = prev.filter((a) => a.email.toLowerCase() !== profile.email.toLowerCase());
-      return [profile, ...others];
+      const others = prev.filter((a) => a.email.toLowerCase() !== enriched.email.toLowerCase());
+      return [enriched, ...others];
     });
     setActiveTab('home');
     if (isNew) {
-      void syncRegisterUser(profile, plainPassword);
+      void syncRegisterUser(enriched, plainPassword);
+    } else {
+      void syncActivityEvent(enriched.id, 'login');
     }
     pushToast(
       isNew ? 'Account Created!' : 'Welcome Back!',
-      `Logged in as ${profile.name} (@${profile.username} • ${profile.role === 'teacher' ? 'Teacher' : 'Student'})`,
+      `Logged in as ${enriched.name} (@${enriched.username} • ${enriched.role === 'teacher' ? 'Teacher' : 'Student'})`,
       'success'
     );
   };
@@ -453,9 +482,16 @@ export function App() {
   };
 
   const handleLogout = () => {
+    const now = new Date().toISOString();
+    if (user.id) {
+      setSavedAccounts((prev) =>
+        prev.map((a) => (a.id === user.id ? { ...a, lastLogoutAt: now, lastActiveAt: now } : a))
+      );
+      void syncActivityEvent(user.id, 'logout');
+    }
     setUser({ ...DEFAULT_USER, registered: false });
     setShowAuthModal(false);
-    pushToast('Logged Out', 'Sign in again anytime with your email or mobile.', 'info');
+    pushToast('Logged Out', 'Logout time recorded. Sign in again anytime!', 'info');
   };
 
   // Update helper supporting both custom & generated 10K posts
@@ -589,7 +625,29 @@ export function App() {
     setActiveTab('inbox');
   };
 
+  const handleMarkThreadSeen = (threadId: string) => {
+    const now = new Date().toISOString();
+    setDmThreads((prev) =>
+      prev.map((d) =>
+        d.id !== threadId
+          ? d
+          : {
+              ...d,
+              messages: d.messages.map((m) =>
+                m.senderEmail !== user.email && m.status !== 'seen'
+                  ? { ...m, status: 'seen', deliveredAt: m.deliveredAt || now, seenAt: now }
+                  : m
+              ),
+            }
+      )
+    );
+    void syncMarkSeenToCloud(threadId, user.id);
+  };
+
   const handleSendDm = (threadId: string, text: string, extra?: Pick<ChatMessage, 'attachment' | 'gifSticker'>) => {
+    const msgId = 'dmm-' + Date.now();
+    const sentAt = new Date().toISOString();
+    const target = dmThreads.find((d) => d.id === threadId);
     setDmThreads((prev) =>
       prev.map((d) =>
         d.id !== threadId
@@ -599,18 +657,66 @@ export function App() {
               messages: [
                 ...d.messages,
                 {
-                  id: 'dmm-' + Date.now(),
+                  id: msgId,
                   senderName: user.name,
                   senderEmail: user.email,
                   senderRole: user.role,
                   text,
-                  timestamp: new Date().toISOString(),
+                  timestamp: sentAt,
+                  status: 'sent',
                   ...extra,
                 },
               ],
             }
       )
     );
+    void syncMessageToCloud({
+      id: msgId,
+      threadId,
+      threadType: 'dm',
+      senderId: user.id,
+      senderName: user.name,
+      senderEmail: user.email,
+      recipientId: target?.peerId,
+      text,
+      sentAt,
+    });
+    // Record Delivered (received) timestamp
+    window.setTimeout(() => {
+      const deliveredAt = new Date().toISOString();
+      setDmThreads((prev) =>
+        prev.map((d) =>
+          d.id !== threadId
+            ? d
+            : {
+                ...d,
+                messages: d.messages.map((m) =>
+                  m.id === msgId && m.status === 'sent'
+                    ? { ...m, status: 'delivered', deliveredAt }
+                    : m
+                ),
+              }
+        )
+      );
+    }, 900);
+    // Record Seen timestamp when peer is active/developer
+    window.setTimeout(() => {
+      const seenAt = new Date().toISOString();
+      setDmThreads((prev) =>
+        prev.map((d) =>
+          d.id !== threadId
+            ? d
+            : {
+                ...d,
+                peerOnline: true,
+                peerLastActive: seenAt,
+                messages: d.messages.map((m) =>
+                  m.id === msgId ? { ...m, status: 'seen', deliveredAt: m.deliveredAt || seenAt, seenAt } : m
+                ),
+              }
+        )
+      );
+    }, 2400);
   };
 
   const handleSendGroupMsg = (
@@ -1150,6 +1256,7 @@ export function App() {
               onReactGroupMsg={handleReactGroupMsg}
               onTogglePin={handleTogglePin}
               onCreateGroup={handleCreateGroup}
+              onMarkThreadSeen={handleMarkThreadSeen}
               onNotify={(title, body) => pushToast(title, body, 'success')}
             />
           )}

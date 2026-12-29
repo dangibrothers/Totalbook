@@ -1,5 +1,5 @@
--- TotalBook PostgreSQL Schema (Vercel Postgres / Neon Serverless)
--- Run automatically by api/_db.ts or manually in the Neon SQL Editor.
+-- TotalBook Complete PostgreSQL Schema (Vercel Postgres / Neon Serverless)
+-- Tables are also auto-created on first API call by api/_db.ts.
 
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
@@ -22,8 +22,49 @@ CREATE TABLE IF NOT EXISTS users (
   photo_url TEXT DEFAULT '',
   xp INTEGER NOT NULL DEFAULT 0,
   verified BOOLEAN NOT NULL DEFAULT FALSE,
+  is_online BOOLEAN NOT NULL DEFAULT FALSE,
+  login_count INTEGER NOT NULL DEFAULT 0,
+  last_login_at TIMESTAMPTZ,
+  last_logout_at TIMESTAMPTZ,
+  last_active_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS user_sessions (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  event_type TEXT NOT NULL CHECK (event_type IN ('login', 'logout', 'heartbeat', 'register')),
+  device_info TEXT DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS messages (
+  id TEXT PRIMARY KEY,
+  thread_id TEXT NOT NULL,
+  thread_type TEXT NOT NULL DEFAULT 'dm' CHECK (thread_type IN ('dm', 'group')),
+  sender_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+  sender_name TEXT NOT NULL,
+  sender_email TEXT NOT NULL DEFAULT '',
+  recipient_id TEXT,
+  text TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'sent' CHECK (status IN ('sent', 'delivered', 'seen')),
+  attachment_name TEXT DEFAULT '',
+  attachment_url TEXT DEFAULT '',
+  attachment_kind TEXT DEFAULT '',
+  sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  delivered_at TIMESTAMPTZ,
+  seen_at TIMESTAMPTZ
+);
+
+CREATE TABLE IF NOT EXISTS password_resets (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  email TEXT NOT NULL,
+  otp_hash TEXT NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL,
+  used BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS posts (
@@ -33,7 +74,7 @@ CREATE TABLE IF NOT EXISTS posts (
   author_name TEXT NOT NULL,
   author_role TEXT NOT NULL DEFAULT 'student',
   author_qualification TEXT DEFAULT '',
-  avatar_color TEXT DEFAULT '#14533C',
+  avatar_color TEXT DEFAULT '#0095F6',
   author_photo_url TEXT DEFAULT '',
   title TEXT NOT NULL,
   caption TEXT NOT NULL DEFAULT '',
@@ -85,6 +126,10 @@ CREATE TABLE IF NOT EXISTS achievements (
 CREATE INDEX IF NOT EXISTS idx_posts_created_at ON posts(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_posts_course ON posts(course_id);
 CREATE INDEX IF NOT EXISTS idx_comments_post_id ON comments(post_id);
+CREATE INDEX IF NOT EXISTS idx_messages_thread ON messages(thread_id, sent_at ASC);
+CREATE INDEX IF NOT EXISTS idx_messages_status ON messages(recipient_id, status);
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON user_sessions(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_resets_email ON password_resets(LOWER(email), expires_at DESC);
 CREATE INDEX IF NOT EXISTS idx_certs_user ON certificates(user_id);
 CREATE INDEX IF NOT EXISTS idx_users_username ON users(LOWER(username));
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(LOWER(email));

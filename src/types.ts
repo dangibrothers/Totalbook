@@ -69,6 +69,10 @@ export interface UserProfile {
   dailyPageGoal: number;
   examDate: string;
   passwordHash?: string;
+  lastLoginAt?: string;
+  lastLogoutAt?: string;
+  lastActiveAt?: string;
+  loginCount?: number;
   createdAt: string;
 }
 
@@ -294,6 +298,9 @@ export interface ChatMessage {
   isDeveloper?: boolean;
   text: string;
   timestamp: string;
+  status?: 'sent' | 'delivered' | 'seen';
+  deliveredAt?: string;
+  seenAt?: string;
   pinned?: boolean;
   reactions?: Record<string, number>;
   tag?: 'note' | 'score' | 'doubt';
@@ -321,6 +328,8 @@ export interface DirectThread {
   peerSubject: string;
   avatarColor: string;
   photoUrl?: string;
+  peerOnline?: boolean;
+  peerLastActive?: string;
   messages: ChatMessage[];
 }
 
