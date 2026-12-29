@@ -10,15 +10,22 @@ import {
   MapPin,
   Phone,
   GraduationCap,
+  Lock,
+  Eye,
+  EyeOff,
+  KeyRound,
+  ArrowLeft,
 } from 'lucide-react';
 import type { AccountRole, CourseId, LanguageCode, UserProfile } from '../types';
 import { COURSES } from '../data/courses';
 import { LANGUAGES } from '../data/translations';
 import { INDIAN_STATES } from '../data/states';
+import { hashUserPassword, verifyUserPassword } from '../utils/userAuth';
 
 interface WelcomeScreenProps {
   savedAccounts: UserProfile[];
-  onCompleteAuth: (profile: UserProfile, isNew: boolean) => void;
+  onCompleteAuth: (profile: UserProfile, isNew: boolean, plainPassword?: string) => void;
+  onResetPassword: (userId: string, newPasswordHash: string) => void;
   onSecretAdminTrigger: () => void;
 }
 
@@ -27,13 +34,23 @@ const AVATAR_COLORS = ['#0f5c41', '#0369a1', '#b45309', '#be123c', '#0f766e', '#
 export function WelcomeScreen({
   savedAccounts,
   onCompleteAuth,
+  onResetPassword,
   onSecretAdminTrigger,
 }: WelcomeScreenProps) {
-  const [mode, setMode] = useState<'register' | 'login'>(savedAccounts.length > 0 ? 'login' : 'register');
+  const [mode, setMode] = useState<'register' | 'login' | 'forgot'>(savedAccounts.length > 0 ? 'login' : 'register');
   const [error, setError] = useState('');
+  const [infoMsg, setInfoMsg] = useState('');
 
   // Login fields
   const [loginIdentifier, setLoginIdentifier] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [showLoginPass, setShowLoginPass] = useState(false);
+
+  // Forgot password fields
+  const [forgotIdentifier, setForgotIdentifier] = useState('');
+  const [forgotLast4, setForgotLast4] = useState('');
+  const [forgotNewPass, setForgotNewPass] = useState('');
+  const [forgotConfirmPass, setForgotConfirmPass] = useState('');
 
   // Registration fields
   const [role, setRole] = useState<AccountRole>('student');
@@ -41,6 +58,8 @@ export function WelcomeScreen({
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
+  const [regPassword, setRegPassword] = useState('');
+  const [showRegPass, setShowRegPass] = useState(false);
   const [mobile, setMobile] = useState('');
   const [address, setAddress] = useState('');
   const [stateName, setStateName] = useState('Haryana');
@@ -111,9 +130,10 @@ export function WelcomeScreen({
     reader.readAsDataURL(file);
   };
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setInfoMsg('');
     const q = loginIdentifier.trim().toLowerCase();
     const digits = q.replace(/\D/g, '');
     if (!q) return setError('Enter your registered email, username, or mobile number.');
@@ -128,12 +148,54 @@ export function WelcomeScreen({
     if (!match) {
       return setError('Account not found on this device. Please switch to Register to create your account first.');
     }
-    onCompleteAuth({ ...match, registered: true }, false);
+
+    if (match.passwordHash) {
+      if (!loginPassword) return setError('Please enter your password.');
+      const ok = await verifyUserPassword(loginPassword, match.passwordHash);
+      if (!ok) return setError('Incorrect password! Use "Forgot Password?" to reset it.');
+    }
+
+    onCompleteAuth({ ...match, registered: true }, false, loginPassword || undefined);
   };
 
-  const handleRegister = (e: React.FormEvent) => {
+  const handleForgotReset = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setInfoMsg('');
+    const q = forgotIdentifier.trim().toLowerCase();
+    const digits = q.replace(/\D/g, '');
+    if (!q) return setError('Enter your registered email, @username, or mobile number.');
+    if (forgotLast4.length !== 4) return setError('Enter the last 4 digits of your registered mobile number.');
+    if (forgotNewPass.length < 4) return setError('New password must be at least 4 characters.');
+    if (forgotNewPass !== forgotConfirmPass) return setError('Passwords do not match.');
+
+    const match = savedAccounts.find(
+      (acc) =>
+        acc.email.toLowerCase() === q ||
+        acc.username.toLowerCase() === q.replace(/^@/, '') ||
+        (digits.length >= 10 && acc.mobile.replace(/\D/g, '') === digits)
+    );
+
+    if (!match) return setError('Account not found on this device.');
+    if ((match.mobile || '').replace(/\D/g, '').slice(-4) !== forgotLast4) {
+      return setError('Mobile number last 4 digits did not match.');
+    }
+
+    const newHash = await hashUserPassword(forgotNewPass);
+    onResetPassword(match.id, newHash);
+    setMode('login');
+    setLoginIdentifier(match.email);
+    setLoginPassword('');
+    setForgotLast4('');
+    setForgotNewPass('');
+    setForgotConfirmPass('');
+    setInfoMsg('Password reset successful! Login with your new password.');
+  };
+
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setInfoMsg('');
 
     const cleanName = name.trim();
     const cleanUser = username.trim().replace(/^@+/, '').replace(/\s+/g, '.').toLowerCase();
@@ -145,12 +207,14 @@ export function WelcomeScreen({
     if (cleanName.length < 2) return setError('Please enter your full name.');
     if (cleanUser.length < 3) return setError('Username must be at least 3 characters.');
     if (!cleanEmail.includes('@')) return setError('Please enter a valid email address.');
+    if (regPassword.length < 4) return setError('Create a password (at least 4 characters).');
     if (cleanMobile.length !== 10) return setError('Please enter a valid 10-digit mobile number.');
     if (cleanAddress.length < 4) return setError('Please enter your complete address / city.');
     if (!stateName) return setError('Please select your State.');
     if (!cleanQual) return setError(role === 'teacher' ? 'Please enter your teaching qualification.' : 'Please enter your class or qualification.');
     if (role === 'teacher' && !subjectsTaught.trim()) return setError('Please enter subjects you teach.');
 
+    const passwordHash = await hashUserPassword(regPassword);
     const d = new Date();
     d.setDate(d.getDate() + 90);
     const examDate = d.toISOString().slice(0, 10);
@@ -184,10 +248,11 @@ export function WelcomeScreen({
       dailyGoalMinutes: 90,
       dailyPageGoal: 4,
       examDate,
+      passwordHash,
       createdAt: new Date().toISOString(),
     };
 
-    onCompleteAuth(profile, true);
+    onCompleteAuth(profile, true, regPassword);
   };
 
   return (
@@ -311,9 +376,35 @@ export function WelcomeScreen({
               />
             </div>
 
+            <div style={{ textAlign: 'left' }}>
+              <label className="gate-label" htmlFor="login-password">
+                <Lock size={11} style={{ display: 'inline', verticalAlign: '-1px', marginRight: 3 }} />
+                Password
+              </label>
+              <div style={{ position: 'relative' }}>
+                <input
+                  id="login-password"
+                  type={showLoginPass ? 'text' : 'password'}
+                  className="gate-input"
+                  style={{ paddingRight: 38 }}
+                  placeholder="Enter your password"
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                />
+                <button
+                  type="button"
+                  aria-label="Toggle password visibility"
+                  onClick={() => setShowLoginPass((v) => !v)}
+                  style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#fffdf8', cursor: 'pointer', opacity: 0.85 }}
+                >
+                  {showLoginPass ? <EyeOff size={15} /> : <Eye size={15} />}
+                </button>
+              </div>
+            </div>
+
             {savedAccounts.length > 0 && (
               <div className="stack-sm" style={{ textAlign: 'left' }}>
-                <span style={{ fontSize: '0.74rem', opacity: 0.8 }}>Saved on this device:</span>
+                <span style={{ fontSize: '0.74rem', opacity: 0.8 }}>Saved on this device (tap to prefill):</span>
                 <div className="row-wrap" style={{ gap: 6 }}>
                   {savedAccounts.slice(0, 4).map((acc) => (
                     <button
@@ -321,7 +412,13 @@ export function WelcomeScreen({
                       type="button"
                       className="btn btn-sm"
                       style={{ background: 'rgba(255,255,255,0.16)', color: '#fffdf8', fontSize: '0.76rem' }}
-                      onClick={() => onCompleteAuth({ ...acc, registered: true }, false)}
+                      onClick={() => {
+                        setLoginIdentifier(acc.email);
+                        setError('');
+                        if (!acc.passwordHash) {
+                          onCompleteAuth({ ...acc, registered: true }, false);
+                        }
+                      }}
                     >
                       @{acc.username} ({acc.role === 'teacher' ? 'Teacher' : 'Student'})
                     </button>
@@ -330,18 +427,102 @@ export function WelcomeScreen({
               </div>
             )}
 
+            {infoMsg && <div style={{ background: 'rgba(34,197,94,0.2)', border: '1px solid #4ade80', color: '#dcfce7', padding: '8px 12px', borderRadius: 10, fontSize: '0.82rem', fontWeight: 600 }}>{infoMsg}</div>}
             {error && <div className="gate-error">{error}</div>}
 
             <button id="btn-gate-login" type="submit" className="btn btn-primary" style={{ width: '100%', padding: '12px' }}>
               <LogIn size={16} /> Login to TotalBook
             </button>
+
+            <div className="row-between" style={{ fontSize: '0.79rem', flexWrap: 'wrap', gap: 6 }}>
+              <button
+                id="btn-forgot-password"
+                type="button"
+                className="btn btn-ghost btn-sm"
+                style={{ color: '#fde68a', padding: '4px 6px' }}
+                onClick={() => { setMode('forgot'); setError(''); setInfoMsg(''); setForgotIdentifier(loginIdentifier); }}
+              >
+                <KeyRound size={13} /> Forgot Password?
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                style={{ color: '#fffdf8', padding: '4px 6px', opacity: 0.9 }}
+                onClick={() => { setMode('register'); setError(''); setInfoMsg(''); }}
+              >
+                Create Account →
+              </button>
+            </div>
+          </form>
+        )}
+
+        {mode === 'forgot' && (
+          <form className="stack-sm auth-gate-form" onSubmit={handleForgotReset}>
+            <div style={{ textAlign: 'left', fontSize: '0.82rem', color: '#fde68a', fontWeight: 600 }}>
+              <KeyRound size={13} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 5 }} />
+              Reset Password (Verify Mobile Last 4 Digits)
+            </div>
+            <div style={{ textAlign: 'left' }}>
+              <label className="gate-label" htmlFor="forgot-id">Email, @Username, or Mobile</label>
+              <input
+                id="forgot-id"
+                className="gate-input"
+                placeholder="Enter your registered email / @username"
+                value={forgotIdentifier}
+                onChange={(e) => setForgotIdentifier(e.target.value)}
+                required
+              />
+            </div>
+            <div style={{ textAlign: 'left' }}>
+              <label className="gate-label" htmlFor="forgot-last4">Last 4 Digits of Registered Mobile</label>
+              <input
+                id="forgot-last4"
+                maxLength={4}
+                inputMode="numeric"
+                className="gate-input"
+                placeholder="e.g. 3210"
+                value={forgotLast4}
+                onChange={(e) => setForgotLast4(e.target.value.replace(/\D/g, ''))}
+                required
+              />
+            </div>
+            <div className="gate-grid-2">
+              <div>
+                <label className="gate-label" htmlFor="forgot-newpass">New Password *</label>
+                <input
+                  id="forgot-newpass"
+                  type="password"
+                  className="gate-input"
+                  placeholder="Min 4 chars"
+                  value={forgotNewPass}
+                  onChange={(e) => setForgotNewPass(e.target.value)}
+                  required
+                />
+              </div>
+              <div>
+                <label className="gate-label" htmlFor="forgot-confirmpass">Confirm Password *</label>
+                <input
+                  id="forgot-confirmpass"
+                  type="password"
+                  className="gate-input"
+                  placeholder="Re-enter password"
+                  value={forgotConfirmPass}
+                  onChange={(e) => setForgotConfirmPass(e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+            {error && <div className="gate-error">{error}</div>}
+            <button id="btn-reset-password-submit" type="submit" className="btn btn-primary" style={{ width: '100%', padding: '11px' }}>
+              Reset Password &amp; Continue
+            </button>
             <button
               type="button"
               className="btn btn-ghost btn-sm"
-              style={{ color: '#fde68a', alignSelf: 'center' }}
-              onClick={() => { setMode('register'); setError(''); }}
+              style={{ color: '#fffdf8', alignSelf: 'center' }}
+              onClick={() => { setMode('login'); setError(''); }}
             >
-              New to TotalBook? Create Student / Teacher Account
+              <ArrowLeft size={13} /> Back to Login
             </button>
           </form>
         )}
@@ -421,6 +602,33 @@ export function WelcomeScreen({
                   onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))}
                   required
                 />
+              </div>
+            </div>
+
+            <div>
+              <label className="gate-label" htmlFor="reg-password">
+                <Lock size={11} style={{ display: 'inline', verticalAlign: '-1px', marginRight: 3 }} />
+                Create Password *
+              </label>
+              <div style={{ position: 'relative' }}>
+                <input
+                  id="reg-password"
+                  type={showRegPass ? 'text' : 'password'}
+                  className="gate-input"
+                  style={{ paddingRight: 38 }}
+                  placeholder="Min 4 chars (saved securely as hash)"
+                  value={regPassword}
+                  onChange={(e) => setRegPassword(e.target.value)}
+                  required
+                />
+                <button
+                  type="button"
+                  aria-label="Toggle password visibility"
+                  onClick={() => setShowRegPass((v) => !v)}
+                  style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#fffdf8', cursor: 'pointer', opacity: 0.85 }}
+                >
+                  {showRegPass ? <EyeOff size={15} /> : <Eye size={15} />}
+                </button>
               </div>
             </div>
 

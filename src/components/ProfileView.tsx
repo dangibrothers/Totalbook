@@ -19,16 +19,25 @@ import {
   Moon,
   Globe,
   SlidersHorizontal,
+  Search,
+  Award,
+  KeyRound,
+  Download,
+  MessageCircle,
+  UserMinus,
+  X,
 } from 'lucide-react';
 import type {
   LanguageCode,
   MockReel,
   SocialPost,
   StudyStats,
+  TeacherProfile,
   UserProfile,
 } from '../types';
 import { COURSE_MAP } from '../data/courses';
 import { LANGUAGES } from '../data/translations';
+import { hashUserPassword, verifyUserPassword } from '../utils/userAuth';
 
 interface ProfileViewProps {
   user: UserProfile;
@@ -36,11 +45,17 @@ interface ProfileViewProps {
   stats: StudyStats;
   posts: SocialPost[];
   reels: MockReel[];
+  creators: TeacherProfile[];
+  followedIds: string[];
   followedCount: number;
   onUpdateUser: (next: UserProfile) => void;
+  onToggleFollow: (id: string) => void;
+  onMessagePeer: (peerId: string, peerName: string) => void;
   onToggleTheme: () => void;
   onOpenEditProfile: () => void;
   onOpenSettings: () => void;
+  onOpenSearch: () => void;
+  onOpenCertificates: () => void;
   onOpenCreate: (kind: 'note' | 'poll' | 'test' | 'story') => void;
   onOpenReels: () => void;
   onLogout: () => void;
@@ -53,11 +68,17 @@ export function ProfileView({
   stats,
   posts,
   reels,
+  creators,
+  followedIds,
   followedCount,
   onUpdateUser,
+  onToggleFollow,
+  onMessagePeer,
   onToggleTheme,
   onOpenEditProfile,
   onOpenSettings,
+  onOpenSearch,
+  onOpenCertificates,
   onOpenCreate,
   onOpenReels,
   onLogout,
@@ -65,7 +86,46 @@ export function ProfileView({
 }: ProfileViewProps) {
   const [tab, setTab] = useState<'posts' | 'reels' | 'mentions' | 'saved'>('posts');
   const [showPhone, setShowPhone] = useState(false);
+  const [showFollowingModal, setShowFollowingModal] = useState(false);
+  const [showPassModal, setShowPassModal] = useState(false);
+  const [currPass, setCurrPass] = useState('');
+  const [newPass, setNewPass] = useState('');
+  const [confirmPass, setConfirmPass] = useState('');
+  const [passMsg, setPassMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
+
+  const followingProfiles = creators.filter((c) => followedIds.includes(c.id));
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPassMsg(null);
+    if (newPass.length < 4) return setPassMsg({ kind: 'err', text: 'New password must be at least 4 characters.' });
+    if (newPass !== confirmPass) return setPassMsg({ kind: 'err', text: 'Passwords do not match.' });
+    if (user.passwordHash) {
+      const ok = await verifyUserPassword(currPass, user.passwordHash);
+      if (!ok) return setPassMsg({ kind: 'err', text: 'Current password is incorrect.' });
+    }
+    const nextHash = await hashUserPassword(newPass);
+    onUpdateUser({ ...user, passwordHash: nextHash });
+    setCurrPass('');
+    setNewPass('');
+    setConfirmPass('');
+    setPassMsg({ kind: 'ok', text: 'Password updated securely!' });
+    onNotify('Password Changed', 'Your new password is active.');
+  };
+
+  const handleDownloadMyData = () => {
+    const safeUser = { ...user };
+    delete safeUser.passwordHash;
+    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), profile: safeUser, stats, followingCount: followedIds.length }, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `totalbook-${user.username || 'profile'}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    onNotify('Data Exported', 'Your profile JSON downloaded safely.');
+  };
 
   const myPosts = posts.filter((p) => p.authorId === user.id);
   const savedPosts = posts.filter((p) => p.savedByMe);
@@ -172,10 +232,14 @@ export function ProfileView({
               <strong>{stats.testsCompleted}</strong>
               <span>Tests</span>
             </div>
-            <div>
+            <button
+              type="button"
+              style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', color: 'inherit' }}
+              onClick={() => setShowFollowingModal(true)}
+            >
               <strong>{followedCount}</strong>
               <span>Following</span>
-            </div>
+            </button>
           </div>
         </div>
 
@@ -242,13 +306,32 @@ export function ProfileView({
             style={{ flex: 1 }}
             onClick={shareProfile}
           >
-            <Share2 size={14} /> Share Profile
+            <Share2 size={14} /> Share
           </button>
           <button
             className="btn btn-primary btn-sm"
             onClick={() => onOpenCreate('story')}
           >
             <Plus size={14} /> Story
+          </button>
+        </div>
+
+        {/* Rich Extra Account & Social Options */}
+        <div className="row-wrap" style={{ gap: 6 }}>
+          <button type="button" className="btn btn-soft btn-sm" onClick={onOpenSearch}>
+            <Search size={13} /> Find People
+          </button>
+          <button type="button" className="btn btn-soft btn-sm" onClick={onOpenCertificates}>
+            <Award size={13} /> Certificates
+          </button>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setShowPassModal(true); setPassMsg(null); }}>
+            <KeyRound size={13} /> Password
+          </button>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={handleDownloadMyData}>
+            <Download size={13} /> Export Data
+          </button>
+          <button type="button" className="btn btn-danger btn-sm" onClick={onLogout}>
+            <LogOut size={13} /> Logout / Switch
           </button>
         </div>
 
@@ -385,6 +468,92 @@ export function ProfileView({
             ))}
           </div>
         )
+      )}
+
+      {/* Following List Modal */}
+      {showFollowingModal && (
+        <div className="modal-backdrop" onClick={() => setShowFollowingModal(false)}>
+          <div className="modal-card stack-md" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header" style={{ marginBottom: 0 }}>
+              <h3>Following ({followingProfiles.length})</h3>
+              <button type="button" className="btn-icon" onClick={() => setShowFollowingModal(false)} aria-label="Close"><X size={18} /></button>
+            </div>
+            {followingProfiles.length === 0 ? (
+              <div className="surface-subtle stack-sm" style={{ textAlign: 'center', padding: 20 }}>
+                <span style={{ color: 'var(--text-muted)', fontSize: '0.84rem' }}>You are not following anyone yet.</span>
+                <button type="button" className="btn btn-primary btn-sm" style={{ alignSelf: 'center' }} onClick={() => { setShowFollowingModal(false); onOpenSearch(); }}>
+                  <Search size={13} /> Find People
+                </button>
+              </div>
+            ) : (
+              <div className="stack-sm" style={{ maxHeight: 340, overflowY: 'auto' }}>
+                {followingProfiles.map((p) => (
+                  <div key={p.id} className="row-between surface-subtle" style={{ padding: '9px 11px', gap: 8 }}>
+                    <div className="row" style={{ gap: 9, minWidth: 0 }}>
+                      {p.photoUrl ? (
+                        <img src={p.photoUrl} alt={p.name} className="post-avatar" style={{ width: 34, height: 34 }} />
+                      ) : (
+                        <div className="post-avatar" style={{ width: 34, height: 34, background: p.avatarColor }}>{p.name.slice(0, 1)}</div>
+                      )}
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontWeight: 700, fontSize: '0.86rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</div>
+                        <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>{p.handle}</div>
+                      </div>
+                    </div>
+                    <div className="row" style={{ gap: 5, flexShrink: 0 }}>
+                      <button type="button" className="btn btn-soft btn-sm" onClick={() => { setShowFollowingModal(false); onMessagePeer(p.id, p.name); }} aria-label={`Message ${p.name}`}>
+                        <MessageCircle size={13} />
+                      </button>
+                      <button type="button" className="btn btn-secondary btn-sm" onClick={() => onToggleFollow(p.id)} aria-label={`Unfollow ${p.name}`}>
+                        <UserMinus size={13} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Change Password Modal */}
+      {showPassModal && (
+        <div className="modal-backdrop" onClick={() => setShowPassModal(false)}>
+          <div className="modal-card stack-md" style={{ maxWidth: 420 }} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header" style={{ marginBottom: 0 }}>
+              <div className="row" style={{ gap: 8 }}>
+                <KeyRound size={18} style={{ color: 'var(--brand-text)' }} />
+                <h3>{user.passwordHash ? 'Change Account Password' : 'Set Account Password'}</h3>
+              </div>
+              <button type="button" className="btn-icon" onClick={() => setShowPassModal(false)} aria-label="Close"><X size={18} /></button>
+            </div>
+            <form className="stack-sm" onSubmit={handleChangePassword}>
+              {user.passwordHash && (
+                <div>
+                  <label className="field-label">Current Password</label>
+                  <input type="password" className="input" value={currPass} onChange={(e) => setCurrPass(e.target.value)} required />
+                </div>
+              )}
+              <div>
+                <label className="field-label">New Password</label>
+                <input type="password" className="input" placeholder="Min 4 characters" value={newPass} onChange={(e) => setNewPass(e.target.value)} required />
+              </div>
+              <div>
+                <label className="field-label">Confirm New Password</label>
+                <input type="password" className="input" placeholder="Re-enter password" value={confirmPass} onChange={(e) => setConfirmPass(e.target.value)} required />
+              </div>
+              {passMsg && (
+                <div style={{ fontSize: '0.82rem', fontWeight: 600, color: passMsg.kind === 'ok' ? '#16a34a' : 'var(--accent-danger)' }}>
+                  {passMsg.text}
+                </div>
+              )}
+              <div className="row-between" style={{ marginTop: 4 }}>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowPassModal(false)}>Cancel</button>
+                <button type="submit" className="btn btn-primary btn-sm">Update Password</button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </div>
   );

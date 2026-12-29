@@ -21,6 +21,8 @@ import {
   Trophy,
   Gamepad2,
   Code2,
+  Award,
+  Search,
 } from 'lucide-react';
 import type { AppTab, LanguageCode, UserProfile } from '../types';
 import type { UIStrings } from '../data/translations';
@@ -70,12 +72,14 @@ export function Sidebar({
 }: SidebarProps) {
   const navItems: { id: AppTab; label: string; icon: React.ReactNode; badge?: number }[] = [
     { id: 'home', label: 'Feed (10K+)', icon: <Home size={18} /> },
+    { id: 'explore', label: 'Search Profiles', icon: <Search size={18} /> },
     { id: 'reels', label: 'Mock Reels (210+)', icon: <PlaySquare size={18} /> },
     { id: 'games', label: 'Mind Games (5)', icon: <Gamepad2 size={18} /> },
     { id: 'inbox', label: 'Inbox & Groups', icon: <MessageCircle size={18} /> },
     { id: 'leaderboard', label: 'Leaderboard (600)', icon: <Trophy size={18} /> },
     { id: 'books', label: t.navBooks, icon: <BookOpen size={18} /> },
     { id: 'courses', label: t.navCourses, icon: <GraduationCap size={18} /> },
+    { id: 'certificates', label: 'Certificates & Badges', icon: <Award size={18} /> },
     { id: 'tests', label: 'Full Mock Tests', icon: <ClipboardCheck size={18} /> },
     { id: 'tutor', label: t.navTutor, icon: <Sparkles size={18} /> },
     { id: 'focus', label: t.navFocus, icon: <Timer size={18} /> },

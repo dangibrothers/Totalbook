@@ -10,6 +10,7 @@ import {
   Plus,
   MessageCircle,
   ShieldCheck,
+  Search,
 } from 'lucide-react';
 import type {
   AppTab,
@@ -67,6 +68,8 @@ import {
   type AdminSettings,
 } from './utils/adminAuth';
 import { playSoftChime, sendBrowserNotification } from './utils/notifications';
+import { applyTabSeo } from './utils/seo';
+import { checkCloudHealth, syncCommentToCloud, syncPostToCloud, syncRegisterUser } from './utils/cloudApi';
 import { Sidebar } from './components/Sidebar';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { FeedView } from './components/FeedView';
@@ -75,6 +78,8 @@ import { InboxView } from './components/InboxView';
 import { ProfileView } from './components/ProfileView';
 import { LeaderboardView } from './components/LeaderboardView';
 import { GamesView } from './components/GamesView';
+import { CertificatesView } from './components/CertificatesView';
+import { ExploreProfilesView } from './components/ExploreProfilesView';
 import { CreateModal, type CreateKind } from './components/CreateModal';
 import { AdminPanel, type BroadcastPayload } from './components/AdminPanel';
 import { BooksView } from './components/BooksView';
@@ -287,16 +292,32 @@ export function App() {
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
+    applyTabSeo(activeTab);
   }, [activeTab]);
+
+  useEffect(() => {
+    void checkCloudHealth();
+  }, []);
 
   useEffect(() => writeStorage('user_v5', user), [user]);
   useEffect(() => writeStorage('accounts_v5', savedAccounts), [savedAccounts]);
 
-  // Global 2/3-finger swipe-up gesture + #admin URL hash shortcut for Hidden Admin Panel
+  // Global 2/3-finger swipe-up gesture + #admin & sitemap hash shortcuts
   useEffect(() => {
     const checkHash = () => {
-      if (window.location.hash.toLowerCase() === '#admin') {
+      const h = window.location.hash.toLowerCase();
+      if (h === '#admin') {
         setShowAdminModal(true);
+      } else if (
+        h === '#certificates' ||
+        h === '#books' ||
+        h === '#courses' ||
+        h === '#tests' ||
+        h === '#jobs' ||
+        h === '#pdf' ||
+        h === '#explore'
+      ) {
+        setActiveTab(h.slice(1) as AppTab);
       }
     };
     checkHash();
@@ -406,18 +427,29 @@ export function App() {
     return () => clearInterval(timer);
   }, [reminderIntervalMin, revisions, user.courseId, pushToast]);
 
-  const handleCompleteAuth = (profile: UserProfile, isNew: boolean) => {
+  const handleCompleteAuth = (profile: UserProfile, isNew: boolean, plainPassword?: string) => {
     setUser(profile);
     setSavedAccounts((prev) => {
       const others = prev.filter((a) => a.email.toLowerCase() !== profile.email.toLowerCase());
       return [profile, ...others];
     });
     setActiveTab('home');
+    if (isNew) {
+      void syncRegisterUser(profile, plainPassword);
+    }
     pushToast(
       isNew ? 'Account Created!' : 'Welcome Back!',
       `Logged in as ${profile.name} (@${profile.username} • ${profile.role === 'teacher' ? 'Teacher' : 'Student'})`,
       'success'
     );
+  };
+
+  const handleResetPassword = (userId: string, newPasswordHash: string) => {
+    setSavedAccounts((prev) => prev.map((a) => (a.id === userId ? { ...a, passwordHash: newPasswordHash } : a)));
+    if (user.id === userId) {
+      setUser((prev) => ({ ...prev, passwordHash: newPasswordHash }));
+    }
+    pushToast('Password Reset', 'You can now login with your new password.', 'success');
   };
 
   const handleLogout = () => {
@@ -467,20 +499,19 @@ export function App() {
   };
 
   const addPostComment = (postId: string, text: string, scoreBadge?: string) => {
+    const newComment = {
+      id: 'cm-' + Date.now(),
+      authorName: user.name,
+      authorRole: user.role,
+      text,
+      scoreBadge,
+      timestamp: new Date().toISOString(),
+    };
     updateAnyPost(postId, (p) => ({
       ...p,
-      comments: [
-        ...p.comments,
-        {
-          id: 'cm-' + Date.now(),
-          authorName: user.name,
-          authorRole: user.role,
-          text,
-          scoreBadge,
-          timestamp: new Date().toISOString(),
-        },
-      ],
+      comments: [...p.comments, newComment],
     }));
+    void syncCommentToCloud(postId, newComment, user.id);
     pushToast('Comment Posted', scoreBadge ? `Attached ${scoreBadge}` : 'Added to post!', 'success');
   };
 
@@ -891,6 +922,7 @@ export function App() {
         <WelcomeScreen
           savedAccounts={savedAccounts}
           onCompleteAuth={handleCompleteAuth}
+          onResetPassword={handleResetPassword}
           onSecretAdminTrigger={() => setShowAdminModal(true)}
         />
       )}
@@ -988,6 +1020,16 @@ export function App() {
               aria-label="Toggle focus theme"
             >
               {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
+            </button>
+
+            <button
+              id="btn-topbar-search"
+              className="btn-icon desktop-only"
+              onClick={() => setActiveTab('explore')}
+              aria-label="Search profiles"
+              title="Search Profiles"
+            >
+              <Search size={19} />
             </button>
 
             <button
@@ -1128,12 +1170,63 @@ export function App() {
             />
           )}
 
+          {activeTab === 'certificates' && (
+            <CertificatesView
+              user={user}
+              stats={stats}
+              attempts={attempts}
+              savedBooksCount={savedBookIds.length}
+              customPostsCount={customPosts.length}
+              followedCount={followedIds.length}
+              onShareToFeed={(title, caption) => {
+                const post: SocialPost = {
+                  id: 'cert-post-' + Date.now(),
+                  type: 'test',
+                  authorId: user.id,
+                  authorName: user.name,
+                  authorRole: user.role,
+                  authorQualification: user.qualification || 'TotalBook Learner',
+                  avatarColor: user.avatarColor,
+                  authorPhotoUrl: user.photoUrl,
+                  title,
+                  caption,
+                  courseId: user.courseId,
+                  subject: 'Achievement',
+                  createdAt: new Date().toISOString(),
+                  likes: 1,
+                  likedByMe: true,
+                  comments: [],
+                };
+                setCustomPosts((prev) => [post, ...prev]);
+                void syncPostToCloud(post);
+                pushToast('Shared to Feed!', 'Your achievement is now live in the community.', 'success');
+                setActiveTab('home');
+              }}
+              onNotify={(title, body) => pushToast(title, body, 'success')}
+            />
+          )}
+
           {activeTab === 'games' && (
             <GamesView
               onEarnXp={(mins, gameName) => {
                 logStudyMinutes(mins);
                 pushToast(`${gameName} Win!`, `Earned +${mins * 8} XP toward your Leaderboard rank!`, 'success');
               }}
+            />
+          )}
+
+          {activeTab === 'explore' && (
+            <ExploreProfilesView
+              currentUser={user}
+              creators={creators}
+              savedAccounts={savedAccounts}
+              followedIds={followedIds}
+              posts={combinedPosts}
+              reels={allReels}
+              onToggleFollow={toggleFollow}
+              onMessagePeer={handleMessagePeer}
+              onOpenReels={() => setActiveTab('reels')}
+              onNotify={(title, body) => pushToast(title, body, 'success')}
             />
           )}
 
@@ -1144,6 +1237,8 @@ export function App() {
               stats={stats}
               posts={customPosts}
               reels={customReels}
+              creators={creators}
+              followedIds={followedIds}
               followedCount={followedIds.length}
               onUpdateUser={(next) => {
                 setUser(next);
@@ -1151,9 +1246,13 @@ export function App() {
                   prev.map((a) => (a.email.toLowerCase() === next.email.toLowerCase() ? next : a))
                 );
               }}
+              onToggleFollow={toggleFollow}
+              onMessagePeer={handleMessagePeer}
               onToggleTheme={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
               onOpenEditProfile={() => setShowAuthModal(true)}
               onOpenSettings={() => setShowSettingsModal(true)}
+              onOpenSearch={() => setActiveTab('explore')}
+              onOpenCertificates={() => setActiveTab('certificates')}
               onOpenCreate={(k) => setCreateKind(k)}
               onOpenReels={() => setActiveTab('reels')}
               onLogout={handleLogout}
@@ -1288,6 +1387,7 @@ export function App() {
           onClose={() => setCreateKind(null)}
           onPublishPost={(post) => {
             setCustomPosts((prev) => [post, ...prev]);
+            void syncPostToCloud(post);
             pushToast('Published!', `"${post.title}" is now live in Feed.`, 'success');
             if (activeTab !== 'home') setActiveTab('home');
           }}

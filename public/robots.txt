@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://dangibrothers.github.io/Totalbook/sitemap.xml

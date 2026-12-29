@@ -13,7 +13,9 @@ export type AppTab =
   | 'reminders'
   | 'pdf'
   | 'jobs'
-  | 'groups';
+  | 'groups'
+  | 'certificates'
+  | 'explore';
 
 export type AccountRole = 'student' | 'teacher';
 
@@ -66,6 +68,7 @@ export interface UserProfile {
   dailyGoalMinutes: number;
   dailyPageGoal: number;
   examDate: string;
+  passwordHash?: string;
   createdAt: string;
 }
 

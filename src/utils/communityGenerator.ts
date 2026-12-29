@@ -51,7 +51,6 @@ const AVATAR_COLORS = [
 ];
 
 const TEACHER_DPS = [
-  './assets/dp-ankit.jpg',
   './assets/dp-meera.jpg',
   './assets/dp-arjun.jpg',
   './assets/dp-neha.jpg',
